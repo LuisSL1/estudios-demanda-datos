@@ -30,9 +30,92 @@ import ine
 COLUMNAS = ["seccion", "poblacion", "renta_persona", "renta_hogar", "edad_media", "pct_menor_18",
             "pct_65_mas", "tamano_hogar", "pct_unipersonal"]
 
+# --- Padrón por sección, sexo y edad (grupos quinquenales) ----------------------------------
+# El INE dejó de publicar esta serie por sección después del padrón a 1-1-2022. Se usa solo
+# para los PORCENTAJES de cada sección (sexo y edad), que se aplican a la población del ADRH.
+PADRON_URL = "https://www.ine.es/jaxi/files/_px/es/csv_bd/t20/e245/p07/a{ano}/l0/{prov}01.csv_bd"
+PROVINCIAS = [f"{i:02d}" for i in range(1, 53)]
+GRUPOS = {"15_24": ["15-19", "20-24"], "25_34": ["25-29", "30-34"], "35_44": ["35-39", "40-44"],
+          "45_54": ["45-49", "50-54"],
+          "55_mas": ["55-59", "60-64", "65-69", "70-74", "75-79", "80-84", "85-89", "90-94", "95-99", "100 y más"]}
+MAYORES_15 = [e for g in GRUPOS.values() for e in g]
+COLUMNAS_EDAD = (["pct_hombres", "pct_15_mas_hombres", "pct_15_mas_mujeres"]
+                 + [f"pct_{s}_{g}" for s in ("hombres", "mujeres") for g in GRUPOS])
+
 
 def log(msg: str) -> None:
     print(f"[{time.strftime('%H:%M:%S')}] {msg}", flush=True)
+
+
+def leer_padron(texto: str) -> pd.DataFrame:
+    """Fichero csv_bd del padrón (Sexo, Sección, Edad, Total) → recuentos por sección: columnas
+    (sexo, grupo) con 'total' y cada grupo quinquenal."""
+    import io
+    df = pd.read_csv(io.StringIO(texto), sep="\t", dtype=str)
+    df.columns = ["sexo", "seccion", "edad", "valor"]
+    df = df[df["seccion"].str.fullmatch(r"\d{10}") & df["sexo"].isin(["Hombres", "Mujeres"])]
+    df["valor"] = pd.to_numeric(df["valor"].str.replace(".", "", regex=False), errors="coerce").fillna(0)
+    return df.pivot_table(index="seccion", columns=["sexo", "edad"], values="valor", aggfunc="sum", fill_value=0)
+
+
+def porcentajes_padron(recuentos: pd.DataFrame) -> pd.DataFrame:
+    """% de hombres, % de mayores de 15 de cada sexo y % de la población total en cada grupo de edad y sexo."""
+    def col(sexo, edades):
+        presentes = [(sexo, e) for e in edades if (sexo, e) in recuentos.columns]
+        return recuentos[presentes].sum(axis=1) if presentes else 0
+    h, m = col("Hombres", ["Total"]), col("Mujeres", ["Total"])
+    total = (h + m).replace(0, float("nan"))
+    out = pd.DataFrame(index=recuentos.index)
+    out["pct_hombres"] = 100 * h / total
+    out["pct_15_mas_hombres"] = 100 * col("Hombres", MAYORES_15) / h.replace(0, float("nan"))
+    out["pct_15_mas_mujeres"] = 100 * col("Mujeres", MAYORES_15) / m.replace(0, float("nan"))
+    for sexo, nombre in (("Hombres", "hombres"), ("Mujeres", "mujeres")):
+        for g, edades in GRUPOS.items():
+            out[f"pct_{nombre}_{g}"] = 100 * col(sexo, edades) / total
+    out["poblacion_padron"] = h + m
+    return out
+
+
+def descargar_padron_espana() -> tuple[pd.DataFrame, pd.DataFrame, int]:
+    """Recuentos del padrón por sección (todas las provincias) del último año publicado."""
+    import red
+    ano = None
+    for a in range(dt.date.today().year, 2020, -1):
+        r = red.get(PADRON_URL.format(ano=a, prov="28"), headers=ine.HEADERS, timeout=300)
+        if r.status_code == 200 and len(r.content) > 1000:
+            ano = a
+            break
+    if ano is None:
+        raise RuntimeError("No se encuentra ningún año del padrón por sección, sexo y edad")
+    partes = []
+    for prov in PROVINCIAS:
+        r = red.get(PADRON_URL.format(ano=ano, prov=prov), headers=ine.HEADERS, timeout=300)
+        if r.status_code != 200 or len(r.content) < 1000:
+            log(f"  padrón {ano} provincia {prov}: sin datos (HTTP {r.status_code})")
+            continue
+        partes.append(leer_padron(r.content.decode("utf-8-sig", "replace")))
+    recuentos = pd.concat(partes).fillna(0)
+    log(f"Padrón {ano}: {len(recuentos):,} secciones con sexo y edad")
+    return recuentos, ano
+
+
+def anadir_sexo_edad(gdf: pd.DataFrame, recuentos: pd.DataFrame) -> pd.DataFrame:
+    """Añade los % de sexo y edad. Secciones nuevas (sin padrón con ese código): % de su municipio
+    y, si tampoco, de su provincia. La columna 'origen_edad' indica de dónde sale cada fila."""
+    por_seccion = porcentajes_padron(recuentos)
+    municipios = porcentajes_padron(recuentos.groupby(recuentos.index.str[:5]).sum())
+    provincias = porcentajes_padron(recuentos.groupby(recuentos.index.str[:2]).sum())
+    out = gdf.merge(por_seccion[COLUMNAS_EDAD], left_on="seccion", right_index=True, how="left")
+    out["origen_edad"] = out["pct_hombres"].notna().map({True: "seccion", False: None})
+    for nivel, tabla, clave in (("municipio", municipios, out["seccion"].str[:5]), ("provincia", provincias, out["seccion"].str[:2])):
+        faltan = out["origen_edad"].isna()
+        if not faltan.any():
+            break
+        relleno = tabla[COLUMNAS_EDAD].reindex(clave[faltan]).set_axis(out.index[faltan])
+        ok = relleno["pct_hombres"].notna()
+        out.loc[relleno.index[ok], COLUMNAS_EDAD] = relleno[ok].values
+        out.loc[relleno.index[ok], "origen_edad"] = nivel
+    return out
 
 
 def descargar_adrh_espana() -> tuple[pd.DataFrame, dict]:
@@ -122,6 +205,14 @@ def main(carpeta: str) -> None:
     if cobertura < 0.9:
         sys.exit(f"Cobertura demasiado baja ({cobertura:.1%}): capa {coleccion} y ADRH {anyo_renta} no casan.")
 
+    log("Descargando padrón por sección, sexo y edad…")
+    recuentos, ano_padron = descargar_padron_espana()
+    gdf = anadir_sexo_edad(gdf, recuentos)
+    origen = gdf["origen_edad"].value_counts(dropna=False).to_dict()
+    log(f"Sexo y edad por sección: {origen}")
+    if gdf["origen_edad"].eq("seccion").mean() < 0.8:
+        sys.exit(f"Demasiadas secciones sin padrón propio: {origen}")
+
     gdf["provincia"] = gdf["seccion"].str[:2]
     provincias = {}
     for prov, sub in gdf.groupby("provincia"):
@@ -137,6 +228,8 @@ def main(carpeta: str) -> None:
         "anyo_renta": int(anyo_renta),
         "anyos_indicadores": {k: int(v) for k, v in anyos.items()},
         "capa_secciones": coleccion,
+        "anyo_padron_sexo_edad": int(ano_padron),
+        "origen_sexo_edad": {str(k): int(v) for k, v in origen.items()},
         "cobertura": round(float(cobertura), 4),
         "fuente": "INE: Atlas de Distribución de Renta de los Hogares y cartografía de secciones censales",
         "provincias": provincias,
