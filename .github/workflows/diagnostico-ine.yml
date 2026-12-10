@@ -32,6 +32,14 @@ jobs:
           print("CUSEC repetidos", sum(1 for v in rep.values() if v > 1), "ej:", [k for k, v in rep.items() if v > 1][:5])
           ids = collections.Counter(f.get("id") for f in feats)
           print("IDs repetidos", sum(1 for v in ids.values() if v > 1), "de", len(ids))
+          print("CPRO42_TIPO", collections.Counter(f["properties"].get("TIPO") for f in feats if f["properties"].get("CPRO") == "42"))
+          print("EJ_DISTRITO", json.dumps([f["properties"] for f in feats if f["properties"].get("TIPO") == "DISTRITO"][:2], ensure_ascii=False)[:700])
+          from shapely.geometry import shape
+          sec = {f["properties"]["CUSEC"]: shape(f["geometry"]) for f in feats if f["properties"].get("TIPO") == "SECCIONADO"}
+          dis = [(f["properties"]["CUSEC"], shape(f["geometry"])) for f in feats if f["properties"].get("TIPO") == "DISTRITO"][:3]
+          for c, g in dis:
+              solapes = [k for k, h in sec.items() if h.intersection(g).area > 0.5 * g.area]
+              print("SOLAPE", c, "área", round(g.area, 6), "cae dentro de SECCIONADO:", solapes[:3])
           ejemplo = [f["properties"] for f in feats if f["properties"].get("CPRO") == "42"][:3]
           print("EJ_SORIA", json.dumps(ejemplo, ensure_ascii=False)[:800])
           PY
