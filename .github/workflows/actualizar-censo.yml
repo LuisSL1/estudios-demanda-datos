@@ -1,0 +1,107 @@
+name: Actualizar censo de España (INE)
+
+# Día 2 de cada mes: regenera los datos del INE por sección censal si la última versión
+# tiene más de ~6 meses (o si se lanza a mano con "forzar"). Publica una versión
+# "censo-…" (sin marcarla como Latest, que es la de las calles) y apunta a ella en
+# versiones.json, que es lo que lee la app.
+on:
+  schedule:
+    - cron: "43 4 2 * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Regenerar ahora aunque no hayan pasado 6 meses"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-censo
+  cancel-in-progress: false
+
+env:
+  DIAS_ENTRE_ACTUALIZACIONES: 175
+  VERSIONES_A_CONSERVAR: 2
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: ¿Toca actualizar?
+        id: decidir
+        run: |
+          fecha=$(python -c "import json,os; d=json.load(open('versiones.json')) if os.path.exists('versiones.json') else {}; print(d.get('censo',{}).get('version',''))")
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.forzar }}" = "true" ]; then
+            motivo="lanzada a mano"; toca=true
+          elif [ -z "$fecha" ]; then
+            motivo="no hay ninguna versión publicada"; toca=true
+          else
+            dias=$(( ( $(date +%s) - $(date -d "$fecha" +%s) ) / 86400 ))
+            if [ "$dias" -ge "$DIAS_ENTRE_ACTUALIZACIONES" ]; then toca=true; else toca=false; fi
+            motivo="la última versión tiene $dias días"
+          fi
+          echo "toca=$toca" >> "$GITHUB_OUTPUT"
+          echo "### ¿Toca actualizar el censo? $toca ($motivo)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Instalar dependencias
+        if: steps.decidir.outputs.toca == 'true'
+        run: python -m pip install -q -r procesar/requirements-censo.txt
+
+      - name: Descargar y preparar datos del INE
+        if: steps.decidir.outputs.toca == 'true'
+        working-directory: procesar
+        run: |
+          python censo.py ../salida_censo
+          du -sh ../salida_censo; ls ../salida_censo | wc -l
+          python -c "import json; d=json.load(open('../salida_censo/censo_indice.json')); print('Renta', d['anyo_renta'], '·', d['capa_secciones'], '·', len(d['provincias']), 'provincias ·', sum(p['secciones'] for p in d['provincias'].values()), 'secciones ·', sum(p['poblacion'] for p in d['provincias'].values()), 'habitantes · cobertura', d['cobertura'])" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar nueva versión
+        if: steps.decidir.outputs.toca == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="censo-$(date -u +%Y-%m-%d-%H%M)"
+          gh release create "$tag" --draft --latest=false --title "Censo INE $(date -u +%Y-%m-%d)" \
+            --notes "Datos del INE por sección censal (Atlas de Distribución de Renta de los Hogares y cartografía de secciones), un archivo por provincia, para la app de estudios de demanda."
+          for f in salida_censo/*; do
+            for intento in 1 2 3 4 5 6; do
+              if gh release upload "$tag" "$f" --clobber; then break; fi
+              if [ "$intento" = 6 ]; then echo "::error::No se pudo subir $f"; exit 1; fi
+              sleep $((intento * 60))
+            done
+            sleep 2
+          done
+          gh release edit "$tag" --draft=false --latest=false
+          # versiones.json: lo que lee la app para saber qué versión del censo usar
+          python - "$tag" <<'EOF'
+          import json, os, sys
+          v = json.load(open("versiones.json")) if os.path.exists("versiones.json") else {}
+          ind = json.load(open("salida_censo/censo_indice.json"))
+          v["censo"] = {"tag": sys.argv[1], "version": ind["version"], "anyo_renta": ind["anyo_renta"],
+                        "capa_secciones": ind["capa_secciones"]}
+          json.dump(v, open("versiones.json", "w"), ensure_ascii=False, indent=1)
+          EOF
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add versiones.json
+          git commit -m "Censo INE: nueva versión $tag"
+          git pull --rebase -q && git push
+          echo "Publicada la versión $tag" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Borrar versiones antiguas del censo
+        if: steps.decidir.outputs.toca == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName,isDraft,createdAt \
+            -q 'map(select(.tagName | startswith("censo-"))) | sort_by(.createdAt) | reverse | .[].tagName' \
+            | tail -n +$((VERSIONES_A_CONSERVAR + 1)) \
+            | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done

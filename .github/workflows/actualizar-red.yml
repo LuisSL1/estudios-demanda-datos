@@ -98,7 +98,7 @@ jobs:
         env:
           GH_TOKEN: ${{ github.token }}
         run: |
-          gh release list --limit 100 --json tagName,isDraft -q '.[] | select(.isDraft) | .tagName' \
+          gh release list --limit 100 --json tagName,isDraft -q '.[] | select(.isDraft and (.tagName | startswith("red-"))) | .tagName' \
             | while read -r t; do gh release delete "$t" --yes --cleanup-tag || true; done
 
       - name: Publicar nueva versión
@@ -133,6 +133,6 @@ jobs:
           GH_TOKEN: ${{ github.token }}
         run: |
           gh release list --limit 100 --json tagName,isDraft,createdAt \
-            -q 'map(select(.isDraft == false)) | sort_by(.createdAt) | reverse | .[].tagName' \
+            -q 'map(select(.isDraft == false and (.tagName | startswith("red-")))) | sort_by(.createdAt) | reverse | .[].tagName' \
             | tail -n +$((VERSIONES_A_CONSERVAR + 1)) \
             | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
