@@ -1,0 +1,71 @@
+name: Actualizar hábitos deportivos (Anuario)
+
+# Día 3 de cada mes: comprueba si el Ministerio ha publicado una edición del Anuario de
+# Estadísticas Deportivas más reciente que la que usa la app; si es así (o si se lanza
+# a mano con "forzar"), la descarga, extrae las tablas de hábitos deportivos y guarda
+# datos/habitos.json, que es lo que lee la app.
+on:
+  schedule:
+    - cron: "29 5 3 * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Regenerar aunque no haya edición nueva"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-habitos
+  cancel-in-progress: false
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r procesar/requirements-anuario.txt
+
+      - name: ¿Hay edición nueva?
+        id: decidir
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          sys.path.insert(0, "procesar")
+          import anuario
+          ano, url = anuario.edicion_mas_reciente()
+          actual = json.load(open("datos/habitos.json"))["anuario"] if os.path.exists("datos/habitos.json") else 0
+          forzar = "${{ github.event_name }}" == "workflow_dispatch" and "${{ inputs.forzar }}" == "true"
+          print(f"toca={'true' if forzar or ano > actual else 'false'}")
+          print(f"resumen=Edición publicada {ano}; edición en uso {actual or 'ninguna'}", file=sys.stderr)
+          PY
+          echo "### ¿Toca actualizar? ${{ github.event_name }}" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Extraer tablas del Anuario
+        if: steps.decidir.outputs.toca == 'true'
+        run: |
+          python procesar/anuario.py salida_habitos
+          mkdir -p datos && cp salida_habitos/habitos.json datos/habitos.json
+          python -c "import json; d=json.load(open('datos/habitos.json')); print('Anuario', d['anuario'], '· encuesta', d['encuesta'])" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Guardar
+        if: steps.decidir.outputs.toca == 'true'
+        run: |
+          python - <<'PY'
+          import json, os
+          v = json.load(open("versiones.json")) if os.path.exists("versiones.json") else {}
+          d = json.load(open("datos/habitos.json"))
+          v["habitos"] = {"archivo": "datos/habitos.json", "version": d["version"], "anuario": d["anuario"], "encuesta": d["encuesta"]}
+          json.dump(v, open("versiones.json", "w"), ensure_ascii=False, indent=1)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/habitos.json versiones.json
+          git commit -m "Hábitos deportivos: Anuario $(python -c "import json; print(json.load(open('datos/habitos.json'))['anuario'])")" || exit 0
+          git pull --rebase -q && git push
