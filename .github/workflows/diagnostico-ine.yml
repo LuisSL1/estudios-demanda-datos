@@ -16,21 +16,19 @@ jobs:
       - working-directory: procesar
         run: |
           python - <<'PY'
-          import re, red, json
+          import red, io
           H = {"User-Agent": "estudios-demanda"}
-          ops = red.get("https://servicios.ine.es/wstempus/js/ES/OPERACIONES_DISPONIBLES", headers=H, timeout=120).json()
-          cand = [o for o in ops if re.search(r"padr|censo|poblaci", o["Nombre"], re.I)]
-          for o in cand:
-              print("OP", o["Id"], o.get("Codigo"), "|", o["Nombre"])
-          for o in cand:
-              try:
-                  tablas = red.get(f"https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/{o['Id']}", headers=H, timeout=120).json()
-              except Exception as e:
-                  print("ERR", o["Id"], e); continue
-              nombres = {}
-              for t in tablas:
-                  if re.search(r"secci", t["Nombre"] + " " + str(t.get("Codigo", "")), re.I):
-                      nombres.setdefault(t["Nombre"], []).append(t["Id"])
-              for n, ids in nombres.items():
-                  print("TAB", o["Id"], "|", n, "|", len(ids), "tablas | ids", sorted(ids)[:3], "...", sorted(ids)[-2:])
+          for ano in [2026, 2025, 2024, 2023, 2022, 2021]:
+              for fich in ["2801", "2802", "2803"]:
+                  url = f"https://www.ine.es/jaxi/files/_px/es/csv_bd/t20/e245/p07/a{ano}/l0/{fich}.csv_bd"
+                  try:
+                      r = red.get(url, headers=H, timeout=120)
+                  except Exception as e:
+                      print("ERR", ano, fich, e); continue
+                  print("URL", ano, fich, r.status_code, len(r.content))
+                  if r.status_code == 200 and len(r.content) > 1000:
+                      txt = r.content.decode("utf-8", "replace")
+                      lineas = txt.splitlines()
+                      print("HEAD", ano, fich, " || ".join(lineas[:6])[:600])
+                      print("NLIN", ano, fich, len(lineas), "| valores sexo/edad:", sorted(set(l.split("\t")[0] for l in lineas[1:2000]))[:5], sorted(set(l.split("\t")[2] for l in lineas[1:5000] if l.count("\t") >= 3))[:25])
           PY
