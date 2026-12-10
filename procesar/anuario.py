@@ -136,7 +136,9 @@ def extraer(texto: str) -> dict:
                 "otras instalaciones o clubs deportivos publicos": "clubs_publicos",
                 "otras instalaciones o clubs deportivos privados": "clubs_privados",
                 "en espacios cerrados": "espacios_cerrados", "al aire libre": "aire_libre"}
-    instalaciones = por_etiqueta(t["11.18"], 12, idx_e, inst_map)
+    # también la edición anterior de la encuesta (penúltima columna de cada bloque)
+    idx_inst = {**idx_e, "total_anterior": 1, "15-24_anterior": 4, "25-54_anterior": 7, "55+_anterior": 10}
+    instalaciones = por_etiqueta(t["11.18"], 12, idx_inst, inst_map)
 
     # 11.22 modalidades por edad (mismo formato que 11.18)
     modalidades = {}
