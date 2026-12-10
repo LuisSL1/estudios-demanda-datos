@@ -4,5 +4,11 @@
   "version": "2026-12-10",
   "anyo_renta": 2024,
   "capa_secciones": "WMS_INE_SECCIONES_G01:Secciones_2025"
+ },
+ "habitos": {
+  "archivo": "datos/habitos.json",
+  "version": "2026-12-10",
+  "anuario": 2026,
+  "encuesta": "2024/25"
  }
 }

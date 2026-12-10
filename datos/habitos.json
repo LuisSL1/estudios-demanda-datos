@@ -1,0 +1,609 @@
+{
+ "encuesta": "2024/25",
+ "practica": {
+  "semanal_11_1": {
+   "total": 53.9,
+   "hombres": 56.3,
+   "mujeres": 51.7,
+   "15-24": 71.0,
+   "25-54": 61.6,
+   "55+": 39.5
+  },
+  "personas": {
+   "total": {
+    "anual": 62.7,
+    "semanal": 53.9,
+    "semanal_sobre_practicantes": 86.0
+   },
+   "hombres": {
+    "anual": 66.2,
+    "semanal": 56.3,
+    "semanal_sobre_practicantes": 85.1
+   },
+   "mujeres": {
+    "anual": 59.5,
+    "semanal": 51.7,
+    "semanal_sobre_practicantes": 86.9
+   },
+   "15-24": {
+    "anual": 83.3,
+    "semanal": 71.0,
+    "semanal_sobre_practicantes": 85.2
+   },
+   "25-34": {
+    "anual": 80.6,
+    "semanal": 68.4,
+    "semanal_sobre_practicantes": 84.8
+   },
+   "35-44": {
+    "anual": 73.8,
+    "semanal": 58.7,
+    "semanal_sobre_practicantes": 79.6
+   },
+   "45-54": {
+    "anual": 68.9,
+    "semanal": 59.3,
+    "semanal_sobre_practicantes": 86.0
+   },
+   "55+": {
+    "anual": 43.2,
+    "semanal": 39.5,
+    "semanal_sobre_practicantes": 91.3
+   }
+  },
+  "ccaa": {
+   "total": {
+    "anual": 62.7,
+    "semanal": 53.9,
+    "semanal_sobre_practicantes": 86.0,
+    "semanal_hombres": 56.3,
+    "semanal_mujeres": 51.7
+   },
+   "01": {
+    "anual": 61.1,
+    "semanal": 53.3,
+    "semanal_sobre_practicantes": 87.2,
+    "semanal_hombres": 56.0,
+    "semanal_mujeres": 50.7
+   },
+   "02": {
+    "anual": 60.6,
+    "semanal": 51.3,
+    "semanal_sobre_practicantes": 84.7,
+    "semanal_hombres": 56.9,
+    "semanal_mujeres": 45.9
+   },
+   "03": {
+    "anual": 57.1,
+    "semanal": 49.2,
+    "semanal_sobre_practicantes": 86.2,
+    "semanal_hombres": 55.7,
+    "semanal_mujeres": 43.4
+   },
+   "04": {
+    "anual": 69.6,
+    "semanal": 61.1,
+    "semanal_sobre_practicantes": 87.8,
+    "semanal_hombres": 64.2,
+    "semanal_mujeres": 58.0
+   },
+   "05": {
+    "anual": 59.9,
+    "semanal": 49.5,
+    "semanal_sobre_practicantes": 82.7,
+    "semanal_hombres": 53.0,
+    "semanal_mujeres": 46.2
+   },
+   "06": {
+    "anual": 56.5,
+    "semanal": 49.2,
+    "semanal_sobre_practicantes": 87.2,
+    "semanal_hombres": 52.5,
+    "semanal_mujeres": 46.2
+   },
+   "07": {
+    "anual": 62.3,
+    "semanal": 52.7,
+    "semanal_sobre_practicantes": 84.7,
+    "semanal_hombres": 52.6,
+    "semanal_mujeres": 52.9
+   },
+   "08": {
+    "anual": 58.5,
+    "semanal": 53.2,
+    "semanal_sobre_practicantes": 91.0,
+    "semanal_hombres": 54.2,
+    "semanal_mujeres": 52.2
+   },
+   "09": {
+    "anual": 65.5,
+    "semanal": 57.0,
+    "semanal_sobre_practicantes": 87.0,
+    "semanal_hombres": 59.5,
+    "semanal_mujeres": 54.6
+   },
+   "10": {
+    "anual": 62.0,
+    "semanal": 54.2,
+    "semanal_sobre_practicantes": 87.4,
+    "semanal_hombres": 53.4,
+    "semanal_mujeres": 55.0
+   },
+   "11": {
+    "anual": 60.4,
+    "semanal": 52.2,
+    "semanal_sobre_practicantes": 86.5,
+    "semanal_hombres": 51.9,
+    "semanal_mujeres": 52.6
+   },
+   "12": {
+    "anual": 53.1,
+    "semanal": 42.2,
+    "semanal_sobre_practicantes": 79.4,
+    "semanal_hombres": 46.8,
+    "semanal_mujeres": 38.0
+   },
+   "13": {
+    "anual": 67.7,
+    "semanal": 56.8,
+    "semanal_sobre_practicantes": 83.9,
+    "semanal_hombres": 59.0,
+    "semanal_mujeres": 54.9
+   },
+   "14": {
+    "anual": 63.6,
+    "semanal": 53.3,
+    "semanal_sobre_practicantes": 83.9,
+    "semanal_hombres": 55.6,
+    "semanal_mujeres": 51.1
+   },
+   "15": {
+    "anual": 69.8,
+    "semanal": 60.1,
+    "semanal_sobre_practicantes": 86.1,
+    "semanal_hombres": 65.6,
+    "semanal_mujeres": 54.7
+   },
+   "16": {
+    "anual": 65.6,
+    "semanal": 57.5,
+    "semanal_sobre_practicantes": 87.6,
+    "semanal_hombres": 61.4,
+    "semanal_mujeres": 53.8
+   },
+   "17": {
+    "anual": 58.0,
+    "semanal": 52.9,
+    "semanal_sobre_practicantes": 91.3,
+    "semanal_hombres": 60.0,
+    "semanal_mujeres": 46.1
+   },
+   "18-19": {
+    "anual": 56.4,
+    "semanal": 47.6,
+    "semanal_sobre_practicantes": 84.5,
+    "semanal_hombres": 56.0,
+    "semanal_mujeres": 39.4
+   }
+  }
+ },
+ "socios": {
+  "personas": {
+   "total": {
+    "total": 42.3,
+    "publicos": 15.9,
+    "privados": 31.4
+   },
+   "hombres": {
+    "total": 43.5,
+    "publicos": 15.8,
+    "privados": 33.8
+   },
+   "mujeres": {
+    "total": 41.2,
+    "publicos": 16.0,
+    "privados": 29.1
+   },
+   "15-24": {
+    "total": 56.0,
+    "publicos": 23.5,
+    "privados": 40.7
+   },
+   "25-34": {
+    "total": 56.9,
+    "publicos": 16.9,
+    "privados": 46.1
+   },
+   "35-44": {
+    "total": 47.5,
+    "publicos": 14.1,
+    "privados": 39.0
+   },
+   "45-54": {
+    "total": 47.1,
+    "publicos": 16.2,
+    "privados": 36.5
+   },
+   "55+": {
+    "total": 29.0,
+    "publicos": 13.7,
+    "privados": 18.3
+   }
+  },
+  "ccaa": {
+   "total": {
+    "total": 42.3,
+    "publicos": 15.9,
+    "privados": 31.4
+   },
+   "01": {
+    "total": 40.3,
+    "publicos": 13.7,
+    "privados": 30.3
+   },
+   "02": {
+    "total": 41.2,
+    "publicos": 15.2,
+    "privados": 30.6
+   },
+   "03": {
+    "total": 44.4,
+    "publicos": 16.8,
+    "privados": 34.9
+   },
+   "04": {
+    "total": 48.7,
+    "publicos": 20.4,
+    "privados": 37.5
+   },
+   "05": {
+    "total": 37.6,
+    "publicos": 12.5,
+    "privados": 28.8
+   },
+   "06": {
+    "total": 39.4,
+    "publicos": 14.7,
+    "privados": 29.0
+   },
+   "07": {
+    "total": 38.5,
+    "publicos": 15.0,
+    "privados": 29.8
+   },
+   "08": {
+    "total": 37.0,
+    "publicos": 12.2,
+    "privados": 29.7
+   },
+   "09": {
+    "total": 43.6,
+    "publicos": 15.5,
+    "privados": 32.7
+   },
+   "10": {
+    "total": 45.4,
+    "publicos": 18.7,
+    "privados": 32.1
+   },
+   "11": {
+    "total": 37.6,
+    "publicos": 16.0,
+    "privados": 26.0
+   },
+   "12": {
+    "total": 36.9,
+    "publicos": 15.7,
+    "privados": 25.9
+   },
+   "13": {
+    "total": 44.1,
+    "publicos": 14.2,
+    "privados": 33.9
+   },
+   "14": {
+    "total": 41.0,
+    "publicos": 10.6,
+    "privados": 33.5
+   },
+   "15": {
+    "total": 53.9,
+    "publicos": 24.8,
+    "privados": 35.3
+   },
+   "16": {
+    "total": 49.8,
+    "publicos": 30.4,
+    "privados": 31.0
+   },
+   "17": {
+    "total": 44.7,
+    "publicos": 22.6,
+    "privados": 30.9
+   },
+   "18-19": {
+    "total": 34.0,
+    "publicos": 12.5,
+    "privados": 25.8
+   }
+  }
+ },
+ "instalaciones": {
+  "aire_libre": {
+   "total": 32.5,
+   "15-24": 27.0,
+   "25-54": 32.4,
+   "55+": 36.1
+  },
+  "espacios_cerrados": {
+   "total": 32.1,
+   "15-24": 32.8,
+   "25-54": 31.0,
+   "55+": 34.0
+  },
+  "instalaciones_especificas": {
+   "total": 66.0,
+   "15-24": 76.8,
+   "25-54": 67.1,
+   "55+": 57.0
+  },
+  "clubs_publicos": {
+   "total": 11.9,
+   "15-24": 24.3,
+   "25-54": 17.1,
+   "55+": 13.6
+  },
+  "clubs_privados": {
+   "total": 13.2,
+   "15-24": 22.1,
+   "25-54": 14.6,
+   "55+": 17.9
+  }
+ },
+ "modalidades": {
+  "Fútbol sala, fútbol playa": {
+   "total": 6.3,
+   "15-24": 16.9,
+   "25-54": 5.8,
+   "55+": 0.8
+  },
+  "Baloncesto": {
+   "total": 6.5,
+   "15-24": 17.2,
+   "25-54": 5.9,
+   "55+": 1.2
+  },
+  "Balonmano": {
+   "total": 0.8,
+   "15-24": 3.0,
+   "25-54": 0.4,
+   "55+": 0.3
+  },
+  "Voleibol": {
+   "total": 4.2,
+   "15-24": 14.7,
+   "25-54": 3.0,
+   "55+": 0.3
+  },
+  "Frontón, frontenis, trinquete": {
+   "total": 1.8,
+   "15-24": 3.6,
+   "25-54": 1.6,
+   "55+": 1.2
+  },
+  "Petanca, bolos": {
+   "total": 2.2,
+   "15-24": 5.0,
+   "25-54": 1.8,
+   "55+": 1.5
+  },
+  "Patinaje, monopatín": {
+   "total": 3.1,
+   "15-24": 6.5,
+   "25-54": 3.4,
+   "55+": 0.3
+  },
+  "Ciclismo": {
+   "total": 21.4,
+   "15-24": 17.8,
+   "25-54": 24.0,
+   "55+": 18.2
+  },
+  "Motociclismo": {
+   "total": 1.4,
+   "15-24": 1.6,
+   "25-54": 1.6,
+   "55+": 0.7
+  },
+  "Automovilismo": {
+   "total": 1.0,
+   "15-24": 2.4,
+   "25-54": 1.1,
+   "55+": 0.0
+  },
+  "Actividades aeronáuticas": {
+   "total": 0.3,
+   "15-24": 0.2,
+   "25-54": 0.4,
+   "55+": 0.2
+  },
+  "Tenis": {
+   "total": 5.3,
+   "15-24": 10.2,
+   "25-54": 5.1,
+   "55+": 2.7
+  },
+  "Tenis de mesa": {
+   "total": 5.2,
+   "15-24": 10.4,
+   "25-54": 4.9,
+   "55+": 2.7
+  },
+  "Pádel": {
+   "total": 15.4,
+   "15-24": 25.5,
+   "25-54": 16.9,
+   "55+": 6.1
+  },
+  "Squash": {
+   "total": 0.4,
+   "15-24": 0.1,
+   "25-54": 0.6,
+   "55+": 0.1
+  },
+  "Bádminton": {
+   "total": 1.8,
+   "15-24": 4.9,
+   "25-54": 1.5,
+   "55+": 0.6
+  },
+  "Golf, pitch and putt, minigolf": {
+   "total": 2.2,
+   "15-24": 3.2,
+   "25-54": 1.7,
+   "55+": 2.6
+  },
+  "Natación": {
+   "total": 22.4,
+   "15-24": 21.7,
+   "25-54": 21.1,
+   "55+": 25.4
+  },
+  "Surf": {
+   "total": 1.3,
+   "15-24": 3.2,
+   "25-54": 1.3,
+   "55+": 0.1
+  },
+  "Vela": {
+   "total": 0.8,
+   "15-24": 1.0,
+   "25-54": 0.7,
+   "55+": 0.9
+  },
+  "Esquí náutico, motonáutica": {
+   "total": 0.4,
+   "15-24": 0.3,
+   "25-54": 0.5,
+   "55+": 0.4
+  },
+  "Piragüismo, remo, descensos": {
+   "total": 1.8,
+   "15-24": 2.8,
+   "25-54": 2.2,
+   "55+": 0.6
+  },
+  "Actividades subacuáticas": {
+   "total": 3.2,
+   "15-24": 3.6,
+   "25-54": 4.2,
+   "55+": 1.0
+  },
+  "Deportes de invierno": {
+   "total": 4.4,
+   "15-24": 5.7,
+   "25-54": 5.2,
+   "55+": 2.0
+  },
+  "Senderismo, montañismo": {
+   "total": 24.9,
+   "15-24": 15.9,
+   "25-54": 26.7,
+   "55+": 26.8
+  },
+  "Atletismo (carreras, saltos y lanzamientos)": {
+   "total": 4.6,
+   "15-24": 8.3,
+   "25-54": 5.0,
+   "55+": 1.5
+  },
+  "Running, carreras populares y marcha": {
+   "total": 17.8,
+   "15-24": 17.0,
+   "25-54": 21.0,
+   "55+": 11.8
+  },
+  "Triatlón": {
+   "total": 0.6,
+   "15-24": 0.8,
+   "25-54": 0.9,
+   "55+": 0.0
+  },
+  "Boxeo": {
+   "total": 3.3,
+   "15-24": 8.2,
+   "25-54": 3.1,
+   "55+": 0.7
+  },
+  "Artes marciales": {
+   "total": 1.8,
+   "15-24": 4.0,
+   "25-54": 1.9,
+   "55+": 0.5
+  },
+  "Lucha o defensa personal": {
+   "total": 0.5,
+   "15-24": 0.8,
+   "25-54": 0.5,
+   "55+": 0.4
+  },
+  "Caza": {
+   "total": 1.6,
+   "15-24": 1.5,
+   "25-54": 1.2,
+   "55+": 2.4
+  },
+  "Pesca": {
+   "total": 3.1,
+   "15-24": 3.7,
+   "25-54": 2.9,
+   "55+": 3.2
+  },
+  "Hípica": {
+   "total": 0.8,
+   "15-24": 1.4,
+   "25-54": 0.8,
+   "55+": 0.6
+  },
+  "Ajedrez": {
+   "total": 6.0,
+   "15-24": 10.6,
+   "25-54": 5.9,
+   "55+": 3.4
+  },
+  "Gimnasia suave": {
+   "total": 29.2,
+   "15-24": 17.4,
+   "25-54": 26.7,
+   "55+": 41.5
+  },
+  "Gimnasia intensa": {
+   "total": 27.3,
+   "15-24": 30.3,
+   "25-54": 31.1,
+   "55+": 17.7
+  },
+  "Otra actividad física con música": {
+   "total": 6.3,
+   "15-24": 7.6,
+   "25-54": 6.0,
+   "55+": 6.1
+  },
+  "Musculación, halterofilia": {
+   "total": 23.5,
+   "15-24": 34.2,
+   "25-54": 26.9,
+   "55+": 10.1
+  },
+  "Otros y no consta": {
+   "total": 2.7,
+   "15-24": 2.8,
+   "25-54": 2.2,
+   "55+": 3.4
+  }
+ },
+ "version": "2026-12-10",
+ "anuario": 2026,
+ "url_pdf": "https://www.educacionfpydeportes.gob.es/dam/jcr:f01394c9-0138-4977-b451-d2857b46e92f/aed-2026.pdf",
+ "fuente": "Ministerio de Educación, Formación Profesional y Deportes. Anuario de Estadísticas Deportivas 2026 (Encuesta de Hábitos Deportivos en España 2024/25)"
+}
