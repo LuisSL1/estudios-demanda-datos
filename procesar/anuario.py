@@ -90,12 +90,12 @@ def por_etiqueta(texto: str, n_columnas: int, indices: dict[str, int], mapa: dic
     return salida
 
 
-def ano_encuesta(texto_11_1: str) -> str:
-    """Última columna de años de la tabla 11.1 (p. ej. "2024/25")."""
+def anos_encuesta(texto_11_1: str) -> tuple[str, str]:
+    """Últimas dos columnas de años de la tabla 11.1 (p. ej. ("2024/25", "2022"))."""
     for linea in texto_11_1.splitlines():
         anos = re.findall(r"20\d\d(?:/\d\d)?", linea)
         if len(anos) >= 3:
-            return anos[-1]
+            return anos[-1], anos[-2]
     raise ValueError("No se identifica el año de la encuesta en la tabla 11.1")
 
 
@@ -113,13 +113,17 @@ def extraer(texto: str) -> dict:
                 semanal[clave] = nums[-1]
 
     # 11.5 / 11.6: [anual ×3, semanal ×3, 100 ×3, semanal sobre practicantes ×3]
-    idx = {"anual": 2, "semanal": 5, "semanal_sobre_practicantes": 11}
+    # (el penúltimo de cada bloque es la edición anterior de la encuesta)
+    idx = {"anual": 2, "semanal": 5, "semanal_sobre_practicantes": 11,
+           "anual_anterior": 1, "semanal_anterior": 4}
     edad_5 = por_etiqueta(t["11.5"], 12, idx, {**EDADES, **SEXOS, "total": "total"})
     ccaa_5 = por_etiqueta(t["11.6"], 12, idx, {**CCAA, "total": "total"})
     # 11.2: semanal por sexo y CCAA [total ×3, hombres ×3, mujeres ×3]
-    ccaa_2 = por_etiqueta(t["11.2"], 9, {"semanal": 2, "semanal_hombres": 5, "semanal_mujeres": 8}, {**CCAA, "total": "total"})
+    ccaa_2 = por_etiqueta(t["11.2"], 9, {"semanal": 2, "semanal_hombres": 5, "semanal_mujeres": 8,
+                                         "semanal_hombres_anterior": 4, "semanal_mujeres_anterior": 7},
+                          {**CCAA, "total": "total"})
     for c, v in ccaa_2.items():
-        ccaa_5.setdefault(c, {}).update({k: v[k] for k in ("semanal_hombres", "semanal_mujeres")})
+        ccaa_5.setdefault(c, {}).update({k: v[k] for k in v if k != "semanal"})
 
     # 11.33 / 11.34: [100, total socios, públicos, privados] sobre la población (los 4 primeros)
     idx_s = {"total": 1, "publicos": 2, "privados": 3}
@@ -140,8 +144,10 @@ def extraer(texto: str) -> dict:
         if len(nums) == 12 and normalizar(etiqueta) != "total":
             modalidades[etiqueta] = {k: nums[i] for k, i in idx_e.items()}
 
+    actual, anterior = anos_encuesta(t["11.1"])
     datos = {
-        "encuesta": ano_encuesta(t["11.1"]),
+        "encuesta": actual,
+        "encuesta_anterior": anterior,  # solo para práctica (11.2, 11.5, 11.6); socios (11.33-11.34) es de un único año
         "practica": {"semanal_11_1": semanal, "personas": edad_5, "ccaa": ccaa_5},
         "socios": {"personas": socios_pers, "ccaa": socios_ccaa},
         "instalaciones": instalaciones,

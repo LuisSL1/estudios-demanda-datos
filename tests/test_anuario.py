@@ -39,7 +39,8 @@ def texto():
 
 def test_extrae_ultima_columna():
     d = anuario.extraer(texto())
-    assert d["encuesta"] == "2024/25"
+    assert d["encuesta"] == "2024/25" and d["encuesta_anterior"] == "2022"
+    assert d["practica"]["ccaa"]["13"]["anual_anterior"] == 50.1 and d["practica"]["ccaa"]["13"]["semanal_hombres_anterior"] == 50.4
     assert d["practica"]["semanal_11_1"]["total"] == 50.4  # última de 5 columnas
     assert d["practica"]["ccaa"]["13"]["anual"] == 50.2 and d["practica"]["ccaa"]["13"]["semanal_mujeres"] == 50.8
     assert d["practica"]["personas"]["55+"]["semanal"] == 56.5  # 60 - 4 + 0,5
@@ -61,3 +62,6 @@ def test_pdf_real_2026(tmp_path):
     assert d["anuario"] == 2026 and d["encuesta"] == "2024/25"
     assert d["practica"]["ccaa"]["13"]["semanal"] == 56.8 and d["socios"]["ccaa"]["13"]["privados"] == 33.9
     assert d["socios"]["personas"]["25-34"]["total"] == 56.9
+    m = d["practica"]["ccaa"]["13"]
+    assert (m["anual_anterior"], m["semanal_anterior"], m["semanal_hombres_anterior"], m["semanal_mujeres_anterior"]) == (62.0, 56.8, 64.1, 50.2)
+    assert d["practica"]["ccaa"]["total"]["anual_anterior"] == 57.3 and d["encuesta_anterior"] == "2022"
