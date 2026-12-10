@@ -24,20 +24,24 @@ jobs:
           open("diag/anuario.html", "w").write(html)
           enlaces = sorted(set(re.findall(r'href="([^"]+\.(?:pdf|xlsx?|zip|px|csv))"', html, re.I)))
           print("ENLACES", json.dumps(enlaces, ensure_ascii=False, indent=0))
-          pdf = next(e for e in enlaces if re.search(r"aed-?20\d\d\.pdf", e))
+          pdfs = [(int(re.search(r"aed-(20\d\d)\.pdf", e).group(1)), e) for e in enlaces if re.search(r"/aed-20\d\d\.pdf$", e)]
+          pdf = max(pdfs)[1]
           pdf = pdf if pdf.startswith("http") else "https://www.educacionfpydeportes.gob.es" + pdf
           print("PDF", pdf)
           open("diag/aed.pdf", "wb").write(requests.get(pdf, headers=H, timeout=300).content)
           with pdfplumber.open("diag/aed.pdf") as doc:
               print("PAGINAS", len(doc.pages))
-              objetivo = ["11.1.", "11.2.", "11.5.", "11.6.", "11.17.", "11.18.", "11.22.", "11.33.", "11.34."]
+              cap = False
               for i, p in enumerate(doc.pages):
                   t = p.extract_text() or ""
-                  if re.search(r"^\s*11\.(1|2|5|6|17|18|22|33|34)\.\s", t, re.M) and "Personas" in t or "Pertenencia" in t or "Lugar" in t:
+                  if re.search(r"^\s*11\. HÁBITOS DEPORTIVOS\s*$", t, re.M) and not re.search(r"\.{5,}", t):
+                      cap = True
+                  elif cap and re.search(r"^\s*12\. ", t, re.M) and not re.search(r"^\s*11\.", t, re.M):
+                      cap = False
+                  if cap:
                       open(f"diag/pag_{i+1:03d}.txt", "w").write(t)
-                      tablas = p.extract_tables()
-                      open(f"diag/pag_{i+1:03d}_tablas.json", "w").write(json.dumps(tablas, ensure_ascii=False))
-                      print("PAGINA", i + 1, "|", t[:160].replace("\n", " / "))
+                      open(f"diag/pag_{i+1:03d}_tablas.json", "w").write(json.dumps(p.extract_tables(), ensure_ascii=False))
+                      print("PAGINA", i + 1, "|", t[:140].replace("\n", " / "))
           PY
       - uses: actions/upload-artifact@v4
         with:
