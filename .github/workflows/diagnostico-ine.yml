@@ -18,10 +18,6 @@ jobs:
         run: |
           python - <<'PY'
           import json, ine, red, collections
-          for capa in ["WMS_INE_SECCIONES_G01:Secciones_2025", "WMS_INE_SECCIONES_G01:Secciones_2024", "WMS_INE_SECCIONES_G01:SU.VectorStatisticalUnit"]:
-              url = f"{ine.OGC_BASE}/collections/{capa}/items"
-              d = red.get(url, params={"limit": 1, "f": "application/geo+json"}, headers=ine.HEADERS, timeout=300).json()
-              print("TOTAL", capa, "numberMatched", d.get("numberMatched"))
           # Una provincia pequeña completa (Soria) para ver tipos y repeticiones
           g = ine.secciones_en_bbox("WMS_INE_SECCIONES_G01:Secciones_2025", (-3.6, 41.1, -1.7, 42.2), limite=500)
           print("SORIA_BBOX features", len(g), "códigos únicos", g["seccion"].nunique())
