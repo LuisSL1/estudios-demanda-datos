@@ -29,14 +29,16 @@ def test_censo(tmp_path, monkeypatch):
     monkeypatch.setattr(ine, "listar_colecciones", lambda: [{"id": "x:S25", "titulo": "Secciones_2025"}, {"id": "x:S26", "titulo": "Secciones_2026"}])
     elegidas = []
 
-    def secciones(coleccion, bbox, progreso=None):
+    def secciones(coleccion, bbox, progreso=None, limite=1000, vacio_ok=False):
         elegidas.append(coleccion)
+        if not (bbox[0] <= -4.7 <= bbox[2] and bbox[1] <= 41.65 <= bbox[3]) and not (bbox[0] <= -3.7 <= bbox[2] and bbox[1] <= 40.41 <= bbox[3]):
+            return gpd.GeoDataFrame({"seccion": []}, geometry=[], crs="EPSG:4326")
         return gpd.GeoDataFrame({"seccion": ["4718601001", "4718601002", "2807901001"]},
                                 geometry=[box(-4.73, 41.65, -4.72, 41.66), box(-4.72, 41.65, -4.71, 41.66), box(-3.71, 40.41, -3.70, 40.42)],
                                 crs="EPSG:4326")
     monkeypatch.setattr(ine, "secciones_en_bbox", secciones)
     censo.main(str(tmp_path))
-    assert elegidas == ["x:S25"]  # capa del padrón siguiente al año de renta (2024 → 2025)
+    assert set(elegidas) == {"x:S25"}  # capa del padrón siguiente al año de renta (2024 → 2025)
     indice = json.loads((tmp_path / "censo_indice.json").read_text())
     assert indice["anyo_renta"] == 2024 and set(indice["provincias"]) == {"47", "28"}
     assert indice["provincias"]["47"]["poblacion"] == 4000

@@ -75,10 +75,11 @@ def _codigo_seccion(gdf: gpd.GeoDataFrame) -> pd.Series:
     raise RuntimeError(f"No se encuentra el código de sección en las columnas: {list(gdf.columns)}")
 
 
-def secciones_en_bbox(coleccion: str, bbox: tuple[float, float, float, float] | None = None, progreso=None) -> gpd.GeoDataFrame:
+def secciones_en_bbox(coleccion: str, bbox: tuple[float, float, float, float] | None = None, progreso=None,
+                      limite: int = 1000, vacio_ok: bool = False) -> gpd.GeoDataFrame:
     """Descarga las secciones censales que tocan un rectángulo (lon/lat); sin rectángulo, todas."""
     url = f"{OGC_BASE}/collections/{coleccion}/items"
-    params = {"limit": 1000, "f": "application/geo+json"}
+    params = {"limit": limite, "f": "application/geo+json"}
     if bbox is not None:
         params["bbox"] = ",".join(f"{v:.6f}" for v in bbox)
     features = []
@@ -92,6 +93,8 @@ def secciones_en_bbox(coleccion: str, bbox: tuple[float, float, float, float] | 
         url = next((l["href"] for l in datos.get("links", []) if l.get("rel") == "next"), None)
         params = None  # el enlace "next" ya lleva los parámetros
     if not features:
+        if vacio_ok:
+            return gpd.GeoDataFrame({"seccion": []}, geometry=[], crs="EPSG:4326")
         raise RuntimeError("El INE no devolvió secciones censales para esta zona.")
     gdf = gpd.GeoDataFrame.from_features(features, crs="EPSG:4326")
     gdf["seccion"] = _codigo_seccion(gdf)

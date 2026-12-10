@@ -64,6 +64,42 @@ def descargar_adrh_espana() -> tuple[pd.DataFrame, dict]:
     return datos, anyos
 
 
+# España (con Canarias, Baleares, Ceuta y Melilla) en cuadrados de 1° × 1°: el INE no
+# aguanta una única petición con todas las secciones, pero sí peticiones por zona.
+EXTENSION = (-18.5, 27.5, 4.5, 44.0)
+LADO = 1.0
+
+
+def descargar_contornos(coleccion: str, extension=EXTENSION, lado=LADO, rondas: int = 3) -> gpd.GeoDataFrame:
+    import math
+    x0, y0, x1, y1 = extension
+    celdas = [(x0 + i * lado, y0 + j * lado, x0 + (i + 1) * lado, y0 + (j + 1) * lado)
+              for i in range(math.ceil((x1 - x0) / lado)) for j in range(math.ceil((y1 - y0) / lado))]
+    partes, pendientes = [], celdas
+    for ronda in range(1, rondas + 1):
+        fallidas = []
+        for k, c in enumerate(pendientes, 1):
+            try:
+                g = ine.secciones_en_bbox(coleccion, c, limite=500, vacio_ok=True)
+            except Exception as e:  # noqa: BLE001
+                log(f"  celda {c}: {e}")
+                fallidas.append(c)
+                continue
+            if len(g):
+                partes.append(g)
+            if k % 50 == 0:
+                log(f"  ronda {ronda}: {k}/{len(pendientes)} celdas, {sum(len(p) for p in partes):,} secciones (con repetidas)")
+        if not fallidas:
+            break
+        log(f"  {len(fallidas)} celdas fallidas; se reintentan tras una pausa")
+        time.sleep(60)
+        pendientes = fallidas
+    else:
+        sys.exit(f"No se pudieron descargar {len(fallidas)} celdas de secciones del INE")
+    # una sección que cruza el borde de una celda aparece en las dos: nos quedamos con una
+    return gpd.GeoDataFrame(pd.concat(partes, ignore_index=True), crs="EPSG:4326").drop_duplicates("seccion")
+
+
 def main(carpeta: str) -> None:
     salida = Path(carpeta)
     salida.mkdir(parents=True, exist_ok=True)
@@ -77,8 +113,7 @@ def main(carpeta: str) -> None:
     colecciones = ine.listar_colecciones()
     coleccion = ine.elegir_coleccion(colecciones, anyo_renta + 1)  # padrón a 1 de enero del año siguiente
     log(f"Capa elegida: {coleccion} (de {len(colecciones)} disponibles)")
-    secciones = ine.secciones_en_bbox(coleccion, None, progreso=lambda n: n % 5000 == 0 and log(f"  {n:,} secciones…"))
-    secciones = secciones.drop_duplicates("seccion")
+    secciones = descargar_contornos(coleccion)
     log(f"Contornos: {len(secciones):,} secciones")
 
     gdf = secciones.merge(datos[[c for c in COLUMNAS if c in datos.columns]], on="seccion", how="left")
