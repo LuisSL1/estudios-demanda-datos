@@ -2,7 +2,7 @@ name: Diagnóstico Anuario de Estadísticas Deportivas
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   diagnostico:
     runs-on: ubuntu-latest
@@ -43,8 +43,12 @@ jobs:
                       open(f"diag/pag_{i+1:03d}_tablas.json", "w").write(json.dumps(p.extract_tables(), ensure_ascii=False))
                       print("PAGINA", i + 1, "|", t[:140].replace("\n", " / "))
           PY
-      - uses: actions/upload-artifact@v4
-        with:
-          name: diagnostico-anuario
-          path: diag/
-          retention-days: 3
+      - name: Guardar el PDF en la rama "diagnostico" (temporal)
+        run: |
+          cp diag/aed.pdf /tmp/aed.pdf
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan diagnostico
+          git rm -rq --cached . && rm -rf ./* .github
+          cp /tmp/aed.pdf aed.pdf
+          git add aed.pdf && git commit -qm "PDF del Anuario para diagnóstico" && git push -f origin diagnostico
