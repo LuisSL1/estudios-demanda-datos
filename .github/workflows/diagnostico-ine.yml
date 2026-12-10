@@ -17,17 +17,25 @@ jobs:
         working-directory: procesar
         run: |
           python - <<'PY'
-          import json, ine, red
-          cols = ine.listar_colecciones()
-          for c in cols:
-              print("CAPA", c["id"], "|", c["titulo"])
-          capa = ine.elegir_coleccion(cols, 2025)
-          print("ELEGIDA", capa)
-          for bbox in [(-3.71, 40.44, -3.69, 40.46), (-4.73, 41.64, -4.71, 41.66)]:
+          import json, ine, red, collections
+          for capa in ["WMS_INE_SECCIONES_G01:Secciones_2025", "WMS_INE_SECCIONES_G01:Secciones_2024", "WMS_INE_SECCIONES_G01:SU.VectorStatisticalUnit"]:
               url = f"{ine.OGC_BASE}/collections/{capa}/items"
-              r = red.get(url, params={"bbox": ",".join(map(str, bbox)), "limit": 5, "f": "application/geo+json"}, headers=ine.HEADERS, timeout=120)
-              d = r.json()
-              print("BBOX", bbox, "numberMatched", d.get("numberMatched"), "numberReturned", d.get("numberReturned"))
-              for f in d["features"][:5]:
-                  print("PROPS", json.dumps(f["properties"], ensure_ascii=False), "| id:", f.get("id"))
+              d = red.get(url, params={"limit": 1, "f": "application/geo+json"}, headers=ine.HEADERS, timeout=300).json()
+              print("TOTAL", capa, "numberMatched", d.get("numberMatched"))
+          # Una provincia pequeña completa (Soria) para ver tipos y repeticiones
+          g = ine.secciones_en_bbox("WMS_INE_SECCIONES_G01:Secciones_2025", (-3.6, 41.1, -1.7, 42.2), limite=500)
+          print("SORIA_BBOX features", len(g), "códigos únicos", g["seccion"].nunique())
+          url = f"{ine.OGC_BASE}/collections/WMS_INE_SECCIONES_G01:Secciones_2025/items"
+          feats, params, u = [], {"bbox": "-3.6,41.1,-1.7,42.2", "limit": 500, "f": "application/geo+json"}, url
+          while u:
+              d = red.get(u, params=params, headers=ine.HEADERS, timeout=300).json(); feats += d["features"]
+              u = next((l["href"] for l in d.get("links", []) if l.get("rel") == "next"), None); params = None
+          print("TIPO", collections.Counter(f["properties"].get("TIPO") for f in feats))
+          print("CPRO", collections.Counter(f["properties"].get("CPRO") for f in feats).most_common(8))
+          rep = collections.Counter(f["properties"]["CUSEC"] for f in feats)
+          print("CUSEC repetidos", sum(1 for v in rep.values() if v > 1), "ej:", [k for k, v in rep.items() if v > 1][:5])
+          ids = collections.Counter(f.get("id") for f in feats)
+          print("IDs repetidos", sum(1 for v in ids.values() if v > 1), "de", len(ids))
+          ejemplo = [f["properties"] for f in feats if f["properties"].get("CPRO") == "42"][:3]
+          print("EJ_SORIA", json.dumps(ejemplo, ensure_ascii=False)[:800])
           PY
