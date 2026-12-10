@@ -289,15 +289,18 @@ def procesar(entrada: str | Path) -> tuple[gpd.GeoDataFrame, dict]:
         quitar.add(hijo)
     comp = comp.drop(index=list(quitar))
 
-    # 3) Mismo nombre y tipo a menos de 100 m (un nodo y un polígono del mismo gimnasio)
+    # 3) Duplicados a menos de 100 m: mismo nombre (un nodo y un polígono del mismo gimnasio) o misma
+    #    dirección con número de portal (p. ej. «Sputnik» y «Sputnik Climbing» en Vallehermoso 87)
+    comp["dir_norm"] = [normalizar(f"{c} {n}") if c and n else "" for c, n in zip(comp["calle"], comp["numero"])]
     m = comp.set_geometry("punto").to_crs(3035)
-    con_nombre = m[m["nombre_norm"] != ""]
-    izq = gpd.GeoDataFrame({"a": con_nombre.index, "n_a": con_nombre["nombre_norm"].values},
-                           geometry=con_nombre["punto"].values, crs=3035)
-    der = gpd.GeoDataFrame({"b": con_nombre.index, "n_b": con_nombre["nombre_norm"].values},
-                           geometry=con_nombre["punto"].values, crs=3035)
+    m = m[(m["nombre_norm"] != "") | (m["dir_norm"] != "")]
+    izq = gpd.GeoDataFrame({"a": m.index, "n_a": m["nombre_norm"].values, "d_a": m["dir_norm"].values},
+                           geometry=m["punto"].values, crs=3035)
+    der = gpd.GeoDataFrame({"b": m.index, "n_b": m["nombre_norm"].values, "d_b": m["dir_norm"].values},
+                           geometry=m["punto"].values, crs=3035)
     cerca = gpd.sjoin(izq, der, predicate="dwithin", distance=100, how="inner")
-    cerca = cerca[(cerca["a"] < cerca["b"]) & (cerca["n_a"] == cerca["n_b"])]
+    mismo = ((cerca["n_a"] != "") & (cerca["n_a"] == cerca["n_b"])) | ((cerca["d_a"] != "") & (cerca["d_a"] == cerca["d_b"]))
+    cerca = cerca[(cerca["a"] < cerca["b"]) & mismo]
     quitar = set()
     for _, fila in cerca.iterrows():
         a, b = fila["a"], fila["b"]
@@ -313,7 +316,7 @@ def procesar(entrada: str | Path) -> tuple[gpd.GeoDataFrame, dict]:
 
     comp["servicios"] = comp["servicios_set"].map(ordenar)
     salida = gpd.GeoDataFrame(
-        comp.drop(columns=["servicios_set", "nombre_norm", "geometry", "punto"]),
+        comp.drop(columns=["servicios_set", "nombre_norm", "dir_norm", "geometry", "punto"]),
         geometry=comp["punto"].values, crs=4326).reset_index(drop=True)
     salida["lon"] = salida.geometry.x.round(6)
     salida["lat"] = salida.geometry.y.round(6)

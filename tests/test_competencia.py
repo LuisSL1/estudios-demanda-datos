@@ -62,6 +62,11 @@ def osm(tmp_path):
     partes.append(x)
     vias.append(via(6, ids, {"leisure": "swimming_pool"}))
     partes.append(nodo(700, -3.67, 40.43, {"leisure": "fitness_centre", "name": "Gym Hotel", "access": "private"}))
+    # Mismo sitio con dos nombres y la misma dirección: uno solo
+    partes.append(nodo(900, -3.65, 40.45, {"leisure": "sports_centre", "name": "Sputnik", "sport": "climbing",
+                                            "addr:street": "Calle de Vallehermoso", "addr:housenumber": "87"}))
+    partes.append(nodo(901, -3.6501, 40.4501, {"leisure": "sports_centre", "name": "Sputnik Climbing",
+                                                "addr:street": "Calle de Vallehermoso", "addr:housenumber": "87"}))
     # Pabellón con nombre suelto: dentro
     partes.append(nodo(800, -3.66, 40.44, {"leisure": "sports_hall", "name": "Pabellón Sur", "sport": "basketball"}))
     xml = '<?xml version="1.0" encoding="UTF-8"?><osm version="0.6" generator="test">' + "".join(partes) + "".join(vias) + "</osm>"
@@ -73,6 +78,8 @@ def osm(tmp_path):
 def test_procesar(osm):
     gdf, info = comp.procesar(osm)
     nombres = sorted(gdf["nombre"])
+    assert len([n for n in nombres if n.startswith("Sputnik")]) == 1
+    nombres = [n for n in nombres if not n.startswith("Sputnik")]
     assert nombres == ["FitPlus", "Gym Barrio", "Pabellón Sur", "Polideportivo Municipal Norte"]
 
     poli = gdf[gdf["nombre"] == "Polideportivo Municipal Norte"].iloc[0]
@@ -93,7 +100,7 @@ def test_procesar(osm):
 
     assert gdf[gdf["nombre"] == "Pabellón Sur"].iloc[0]["servicios"] == "Pabellón deportivo, Baloncesto"
     assert info["fecha_osm"] == "2026-12-01"
-    assert info["competidores"] == 4
+    assert info["competidores"] == 5
     assert gdf.crs.to_epsg() == 4326 and (gdf.geom_type == "Point").all()
 
 
@@ -101,7 +108,7 @@ def test_main_escribe(osm, tmp_path):
     comp.main(str(osm), str(tmp_path / "salida"))
     import geopandas as gpd
     g = gpd.read_parquet(tmp_path / "salida" / "competidores.parquet")
-    assert len(g) == 4 and (tmp_path / "salida" / "competidores.json").exists()
+    assert len(g) == 5 and (tmp_path / "salida" / "competidores.json").exists()
 
 
 def test_servicios_de_deporte():
