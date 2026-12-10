@@ -1,0 +1,15 @@
+{
+ "version": "2026-12-10",
+ "fecha_osm": "2026-12-09",
+ "competidores": 17366,
+ "por_tipo": {
+  "Centro deportivo": 12237,
+  "Gimnasio": 3303,
+  "Piscina": 1158,
+  "Pabellón": 668
+ },
+ "con_nombre": 14244,
+ "con_direccion": 3386,
+ "con_web": 1861,
+ "con_servicios": 14072
+}

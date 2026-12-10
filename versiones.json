@@ -11,5 +11,11 @@
   "version": "2026-12-10",
   "anuario": 2026,
   "encuesta": "2024/25"
+ },
+ "competencia": {
+  "archivo": "datos/competidores.parquet",
+  "version": "2026-12-10",
+  "fecha_osm": "2026-12-09",
+  "competidores": 17366
  }
 }
