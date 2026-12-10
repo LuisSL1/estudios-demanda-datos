@@ -426,31 +426,51 @@
    "total": 32.5,
    "15-24": 27.0,
    "25-54": 32.4,
-   "55+": 36.1
+   "55+": 36.1,
+   "total_anterior": 45.3,
+   "15-24_anterior": 34.4,
+   "25-54_anterior": 46.0,
+   "55+_anterior": 51.6
   },
   "espacios_cerrados": {
    "total": 32.1,
    "15-24": 32.8,
    "25-54": 31.0,
-   "55+": 34.0
+   "55+": 34.0,
+   "total_anterior": 22.3,
+   "15-24_anterior": 30.7,
+   "25-54_anterior": 19.9,
+   "55+_anterior": 21.7
   },
   "instalaciones_especificas": {
    "total": 66.0,
    "15-24": 76.8,
    "25-54": 67.1,
-   "55+": 57.0
+   "55+": 57.0,
+   "total_anterior": 52.8,
+   "15-24_anterior": 67.2,
+   "25-54_anterior": 51.3,
+   "55+_anterior": 46.1
   },
   "clubs_publicos": {
    "total": 11.9,
    "15-24": 24.3,
    "25-54": 17.1,
-   "55+": 13.6
+   "55+": 13.6,
+   "total_anterior": 11.9,
+   "15-24_anterior": 15.1,
+   "25-54_anterior": 10.3,
+   "55+_anterior": 13.2
   },
   "clubs_privados": {
    "total": 13.2,
    "15-24": 22.1,
    "25-54": 14.6,
-   "55+": 17.9
+   "55+": 17.9,
+   "total_anterior": 13.2,
+   "15-24_anterior": 17.4,
+   "25-54_anterior": 14.0,
+   "55+_anterior": 8.6
   }
  },
  "modalidades": {
