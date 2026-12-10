@@ -1,0 +1,26 @@
+name: Mantener activas las tareas programadas
+
+# GitHub desactiva las tareas programadas de los repositorios públicos tras 60 días sin
+# cambios. Como las actualizaciones de datos son semestrales (1 de enero y 1 de julio),
+# esta tarea solo apunta la fecha cada mes para que sigan activas. No descarga nada.
+on:
+  schedule:
+    - cron: "11 6 15 * *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+jobs:
+  mantener:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          date -u +"%Y-%m-%d %H:%M UTC" > ultima_comprobacion.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ultima_comprobacion.txt
+          git commit -qm "Mantener activas las tareas programadas" || exit 0
+          git pull --rebase -q && git push

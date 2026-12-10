@@ -118,6 +118,20 @@ def anadir_sexo_edad(gdf: pd.DataFrame, recuentos: pd.DataFrame) -> pd.DataFrame
     return out
 
 
+def hay_datos_nuevos(anyo_renta_actual: int, anyo_padron_actual: int) -> tuple[bool, bool]:
+    """¿Ha publicado el INE un año del ADRH o del padrón por sección posterior al que usamos?
+    Para el ADRH basta con leer una tabla (la primera de renta por sección)."""
+    import red
+    tablas = ine.tablas_adrh()
+    renta = tablas[tablas["tipo"] == "renta"].sort_values("Id")
+    df = ine.descargar_adrh(int(renta["Id"].iloc[0]))
+    nuevo_adrh = max(df.attrs.get("anyos", {"x": 0}).values()) > (anyo_renta_actual or 0)
+    siguiente = (anyo_padron_actual or 0) + 1
+    r = red.get(PADRON_URL.format(ano=siguiente, prov="28"), headers=ine.HEADERS, timeout=300)
+    nuevo_padron = bool(anyo_padron_actual) and r.status_code == 200 and len(r.content) > 1000
+    return nuevo_adrh, nuevo_padron
+
+
 def descargar_adrh_espana() -> tuple[pd.DataFrame, dict]:
     """Todas las tablas ADRH por sección (renta y demografía de cada provincia), unidas."""
     tablas = ine.tablas_adrh().sort_values("Id", ascending=False)

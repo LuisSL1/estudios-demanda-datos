@@ -1,12 +1,11 @@
 name: Actualizar red peatonal de España
 
-# Se ejecuta el día 1 de cada mes. Solo regenera los datos si la última versión
-# tiene más de ~6 meses (o si se lanza a mano con "forzar"). La ejecución mensual
-# también deja constancia en el repositorio, porque GitHub desactiva las tareas
-# programadas de los repositorios públicos sin actividad durante 60 días.
+# Revisión semestral (1 de enero y 1 de julio). OpenStreetMap se actualiza a diario,
+# así que en cada revisión se regenera la red con el archivo más reciente de Geofabrik.
+# También se puede lanzar a mano.
 on:
   schedule:
-    - cron: "17 3 1 * *"
+    - cron: "17 3 1 1,7 *"
   workflow_dispatch:
     inputs:
       forzar:
@@ -23,7 +22,6 @@ concurrency:
 
 env:
   ORIGEN_PBF: https://download.geofabrik.de/europe/spain-latest.osm.pbf
-  DIAS_ENTRE_ACTUALIZACIONES: 175
   VERSIONES_A_CONSERVAR: 2
 
 jobs:
@@ -38,30 +36,9 @@ jobs:
 
       - name: ¿Toca actualizar?
         id: decidir
-        env:
-          GH_TOKEN: ${{ github.token }}
         run: |
-          ultima=$(gh release view --json publishedAt -q .publishedAt 2>/dev/null || true)
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.forzar }}" = "true" ]; then
-            motivo="lanzada a mano"; toca=true
-          elif [ -z "$ultima" ]; then
-            motivo="no hay ninguna versión publicada"; toca=true
-          else
-            dias=$(( ( $(date +%s) - $(date -d "$ultima" +%s) ) / 86400 ))
-            if [ "$dias" -ge "$DIAS_ENTRE_ACTUALIZACIONES" ]; then toca=true; else toca=false; fi
-            motivo="la última versión tiene $dias días"
-          fi
-          echo "toca=$toca" >> "$GITHUB_OUTPUT"
-          echo "### ¿Toca actualizar? $toca ($motivo)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Dejar constancia de la comprobación mensual
-        run: |
-          date -u +"%Y-%m-%d %H:%M UTC" > ultima_comprobacion.txt
-          git config user.name "github-actions[bot]"
-          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
-          git add ultima_comprobacion.txt
-          git commit -m "Comprobación mensual de la red peatonal" || true
-          git push || true
+          echo "toca=true" >> "$GITHUB_OUTPUT"
+          echo "### Revisión de la red peatonal (${{ github.event_name }}): se regenera con el OpenStreetMap más reciente" >> "$GITHUB_STEP_SUMMARY"
 
       - name: Instalar herramientas
         if: steps.decidir.outputs.toca == 'true'

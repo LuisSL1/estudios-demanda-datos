@@ -81,3 +81,18 @@ def test_secciones_nuevas_usan_el_municipio():
     assert out.loc["4718601002", "origen_edad"] == "municipio"  # 47186: suma de 001 y 999
     assert abs(out.loc["4718601002", "pct_hombres"] - 500 / 1200 * 100) < 1e-9
     assert pd.isna(out.loc["4200101001", "origen_edad"])  # otra provincia sin datos
+
+
+def test_hay_datos_nuevos(monkeypatch):
+    import red
+
+    monkeypatch.setattr(ine, "tablas_adrh", lambda: pd.DataFrame({"Id": [2, 1], "Nombre": ["r", "d"], "tipo": ["renta", "demografia"]}))
+    monkeypatch.setattr(ine, "descargar_adrh", lambda i: ine.parsear_adrh(ine._leer_csv_ine(RENTA.encode())))
+
+    class R:
+        def __init__(self, n):
+            self.status_code, self.content = 200, b"x" * n
+
+    monkeypatch.setattr(red, "get", lambda url, **k: R(5000 if "a2023" in url else 0))
+    assert censo.hay_datos_nuevos(2023, 2022) == (True, True)   # ADRH 2024 > 2023; padrón 2023 publicado
+    assert censo.hay_datos_nuevos(2024, 2023) == (False, False)

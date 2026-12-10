@@ -1,12 +1,12 @@
 name: Actualizar hábitos deportivos (Anuario)
 
-# Día 3 de cada mes: comprueba si el Ministerio ha publicado una edición del Anuario de
+# Revisión semestral (1 de enero y 1 de julio): comprueba si el Ministerio ha publicado una edición del Anuario de
 # Estadísticas Deportivas más reciente que la que usa la app; si es así (o si se lanza
 # a mano con "forzar"), la descarga, extrae las tablas de hábitos deportivos y guarda
 # datos/habitos.json, que es lo que lee la app.
 on:
   schedule:
-    - cron: "29 5 3 * *"
+    - cron: "29 5 1 1,7 *"
   workflow_dispatch:
     inputs:
       forzar:

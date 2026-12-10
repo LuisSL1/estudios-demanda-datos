@@ -1,12 +1,13 @@
 name: Actualizar censo de España (INE)
 
-# Día 2 de cada mes: regenera los datos del INE por sección censal si la última versión
-# tiene más de ~6 meses (o si se lanza a mano con "forzar"). Publica una versión
+# Revisión semestral (1 de enero y 1 de julio): regenera los datos del INE por sección censal
+# solo si el INE ha publicado un año nuevo del Atlas de Renta (ADRH) o del padrón por sección
+# (o si se lanza a mano con "forzar"). Publica una versión
 # "censo-…" (sin marcarla como Latest, que es la de las calles) y apunta a ella en
 # versiones.json, que es lo que lee la app.
 on:
   schedule:
-    - cron: "43 4 2 * *"
+    - cron: "43 4 1 1,7 *"
   workflow_dispatch:
     inputs:
       forzar:
@@ -22,7 +23,6 @@ concurrency:
   cancel-in-progress: false
 
 env:
-  DIAS_ENTRE_ACTUALIZACIONES: 175
   VERSIONES_A_CONSERVAR: 2
 
 jobs:
@@ -35,25 +35,24 @@ jobs:
         with:
           python-version: "3.12"
 
-      - name: ¿Toca actualizar?
-        id: decidir
-        run: |
-          fecha=$(python -c "import json,os; d=json.load(open('versiones.json')) if os.path.exists('versiones.json') else {}; print(d.get('censo',{}).get('version',''))")
-          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.forzar }}" = "true" ]; then
-            motivo="lanzada a mano"; toca=true
-          elif [ -z "$fecha" ]; then
-            motivo="no hay ninguna versión publicada"; toca=true
-          else
-            dias=$(( ( $(date +%s) - $(date -d "$fecha" +%s) ) / 86400 ))
-            if [ "$dias" -ge "$DIAS_ENTRE_ACTUALIZACIONES" ]; then toca=true; else toca=false; fi
-            motivo="la última versión tiene $dias días"
-          fi
-          echo "toca=$toca" >> "$GITHUB_OUTPUT"
-          echo "### ¿Toca actualizar el censo? $toca ($motivo)" >> "$GITHUB_STEP_SUMMARY"
-
-      - name: Instalar dependencias
-        if: steps.decidir.outputs.toca == 'true'
+      - name: Instalar dependencias para la comprobación
         run: python -m pip install -q -r procesar/requirements-censo.txt
+
+      - name: ¿Hay datos nuevos del INE?
+        id: decidir
+        working-directory: procesar
+        run: |
+          python - <<'PY' >> "$GITHUB_OUTPUT"
+          import json, os, sys
+          import censo
+          v = json.load(open("../versiones.json")).get("censo", {}) if os.path.exists("../versiones.json") else {}
+          forzar = "${{ github.event_name }}" == "workflow_dispatch" and "${{ inputs.forzar }}" == "true"
+          nuevo_adrh, nuevo_padron = censo.hay_datos_nuevos(v.get("anyo_renta", 0), v.get("anyo_padron_sexo_edad", 0))
+          toca = forzar or not v or nuevo_adrh or nuevo_padron
+          print(f"toca={'true' if toca else 'false'}")
+          print(f"En uso: ADRH {v.get('anyo_renta')} y padrón {v.get('anyo_padron_sexo_edad')}. "
+                f"¿ADRH nuevo? {nuevo_adrh}. ¿Padrón nuevo? {nuevo_padron}. ¿Forzado? {forzar}", file=sys.stderr)
+          PY
 
       - name: Descargar y preparar datos del INE
         if: steps.decidir.outputs.toca == 'true'
@@ -86,6 +85,7 @@ jobs:
           v = json.load(open("versiones.json")) if os.path.exists("versiones.json") else {}
           ind = json.load(open("salida_censo/censo_indice.json"))
           v["censo"] = {"tag": sys.argv[1], "version": ind["version"], "anyo_renta": ind["anyo_renta"],
+                        "anyo_padron_sexo_edad": ind.get("anyo_padron_sexo_edad"),
                         "capa_secciones": ind["capa_secciones"]}
           json.dump(v, open("versiones.json", "w"), ensure_ascii=False, indent=1)
           EOF
