@@ -1,0 +1,33 @@
+name: Diagnóstico INE (secciones)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r procesar/requirements-censo.txt
+      - name: Capas y campos de las secciones
+        working-directory: procesar
+        run: |
+          python - <<'PY'
+          import json, ine, red
+          cols = ine.listar_colecciones()
+          for c in cols:
+              print("CAPA", c["id"], "|", c["titulo"])
+          capa = ine.elegir_coleccion(cols, 2025)
+          print("ELEGIDA", capa)
+          for bbox in [(-3.71, 40.44, -3.69, 40.46), (-4.73, 41.64, -4.71, 41.66)]:
+              url = f"{ine.OGC_BASE}/collections/{capa}/items"
+              r = red.get(url, params={"bbox": ",".join(map(str, bbox)), "limit": 5, "f": "application/geo+json"}, headers=ine.HEADERS, timeout=120)
+              d = r.json()
+              print("BBOX", bbox, "numberMatched", d.get("numberMatched"), "numberReturned", d.get("numberReturned"))
+              for f in d["features"][:5]:
+                  print("PROPS", json.dumps(f["properties"], ensure_ascii=False), "| id:", f.get("id"))
+          PY
