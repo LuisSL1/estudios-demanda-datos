@@ -1,0 +1,81 @@
+name: Actualizar competencia (instalaciones deportivas)
+
+# Revisión semestral (1 de enero y 1 de julio). OpenStreetMap se actualiza a diario,
+# así que en cada revisión se regenera la lista de competidores con el archivo más reciente
+# de Geofabrik. También se puede lanzar a mano.
+on:
+  schedule:
+    - cron: "53 4 1 1,7 *"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-competencia
+  cancel-in-progress: false
+
+env:
+  ORIGEN_PBF: https://download.geofabrik.de/europe/spain-latest.osm.pbf
+  MINIMO_COMPETIDORES: 5000
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 120
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: Instalar herramientas
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool
+          python -m pip install -q -r procesar/requirements-competencia.txt
+
+      - name: Descargar OpenStreetMap de España (Geofabrik)
+        run: |
+          curl -fsSL --retry 5 --retry-delay 30 -o espana.osm.pbf "$ORIGEN_PBF"
+          ls -lh espana.osm.pbf
+
+      - name: Quedarse con instalaciones deportivas y lo que contienen
+        run: |
+          osmium tags-filter espana.osm.pbf \
+            nwr/leisure=fitness_centre,sports_centre,swimming_pool,sports_hall,pitch,track,sauna,spa \
+            nwr/amenity=cafe,bar,restaurant,fast_food,pub,sauna,public_bath,spa \
+            -o deporte.osm.pbf --overwrite
+          rm espana.osm.pbf
+          ls -lh deporte.osm.pbf
+
+      - name: Extraer competidores y servicios
+        run: |
+          python procesar/competencia.py deporte.osm.pbf salida_competencia
+          ls -lh salida_competencia
+          python - <<'PY' | tee -a "$GITHUB_STEP_SUMMARY"
+          import json, os, sys
+          d = json.load(open("salida_competencia/competidores.json"))
+          print(f"### {d['competidores']} competidores (OSM de {d['fecha_osm']})")
+          print(f"Por tipo: {d['por_tipo']} · con dirección: {d['con_direccion']} · con web: {d['con_web']} · con servicios: {d['con_servicios']}")
+          if d["competidores"] < int(os.environ["MINIMO_COMPETIDORES"]):
+              print("::error::Demasiados pocos competidores; no se publica"); sys.exit(1)
+          PY
+
+      - name: Guardar
+        run: |
+          mkdir -p datos
+          cp salida_competencia/competidores.parquet salida_competencia/competidores.json datos/
+          python - <<'PY'
+          import json, os
+          v = json.load(open("versiones.json")) if os.path.exists("versiones.json") else {}
+          d = json.load(open("datos/competidores.json"))
+          v["competencia"] = {"archivo": "datos/competidores.parquet", "version": d["version"],
+                              "fecha_osm": d["fecha_osm"], "competidores": d["competidores"]}
+          json.dump(v, open("versiones.json", "w"), ensure_ascii=False, indent=1)
+          PY
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/competidores.parquet datos/competidores.json versiones.json
+          git commit -m "Competencia: instalaciones deportivas de OpenStreetMap ($(date -u +%Y-%m-%d))" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 10; done
