@@ -1,0 +1,20 @@
+name: Diagnóstico Anuario (edición anterior)
+on:
+  workflow_dispatch:
+permissions:
+  contents: write
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v4
+      - run: |
+          curl -fsSL -A "Mozilla/5.0" -o /tmp/aed-2025.pdf "https://www.educacionfpydeportes.gob.es/dam/jcr:696669e4-e0c0-4c93-9fa9-c961a6c17cb5/aed-2025.pdf"
+          ls -l /tmp/aed-2025.pdf
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git checkout --orphan diagnostico
+          git rm -rq --cached . && rm -rf ./* .github
+          cp /tmp/aed-2025.pdf aed-2025.pdf
+          git add aed-2025.pdf && git commit -qm "PDF del Anuario 2025 para diagnóstico" && git push -f origin diagnostico
