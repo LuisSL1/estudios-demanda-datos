@@ -1,5 +1,6 @@
 {
  "encuesta": "2024/25",
+ "encuesta_anterior": "2022",
  "practica": {
   "semanal_11_1": {
    "total": 53.9,
@@ -13,42 +14,58 @@
    "total": {
     "anual": 62.7,
     "semanal": 53.9,
-    "semanal_sobre_practicantes": 86.0
+    "semanal_sobre_practicantes": 86.0,
+    "anual_anterior": 57.3,
+    "semanal_anterior": 52.5
    },
    "hombres": {
     "anual": 66.2,
     "semanal": 56.3,
-    "semanal_sobre_practicantes": 85.1
+    "semanal_sobre_practicantes": 85.1,
+    "anual_anterior": 63.1,
+    "semanal_anterior": 57.5
    },
    "mujeres": {
     "anual": 59.5,
     "semanal": 51.7,
-    "semanal_sobre_practicantes": 86.9
+    "semanal_sobre_practicantes": 86.9,
+    "anual_anterior": 51.8,
+    "semanal_anterior": 47.7
    },
    "15-24": {
     "anual": 83.3,
     "semanal": 71.0,
-    "semanal_sobre_practicantes": 85.2
+    "semanal_sobre_practicantes": 85.2,
+    "anual_anterior": 82.9,
+    "semanal_anterior": 77.8
    },
    "25-34": {
     "anual": 80.6,
     "semanal": 68.4,
-    "semanal_sobre_practicantes": 84.8
+    "semanal_sobre_practicantes": 84.8,
+    "anual_anterior": 74.6,
+    "semanal_anterior": 67.6
    },
    "35-44": {
     "anual": 73.8,
     "semanal": 58.7,
-    "semanal_sobre_practicantes": 79.6
+    "semanal_sobre_practicantes": 79.6,
+    "anual_anterior": 69.3,
+    "semanal_anterior": 61.8
    },
    "45-54": {
     "anual": 68.9,
     "semanal": 59.3,
-    "semanal_sobre_practicantes": 86.0
+    "semanal_sobre_practicantes": 86.0,
+    "anual_anterior": 61.2,
+    "semanal_anterior": 55.7
    },
    "55+": {
     "anual": 43.2,
     "semanal": 39.5,
-    "semanal_sobre_practicantes": 91.3
+    "semanal_sobre_practicantes": 91.3,
+    "anual_anterior": 36.7,
+    "semanal_anterior": 34.0
    }
   },
   "ccaa": {
@@ -56,134 +73,210 @@
     "anual": 62.7,
     "semanal": 53.9,
     "semanal_sobre_practicantes": 86.0,
+    "anual_anterior": 57.3,
+    "semanal_anterior": 52.5,
     "semanal_hombres": 56.3,
-    "semanal_mujeres": 51.7
+    "semanal_mujeres": 51.7,
+    "semanal_hombres_anterior": 57.5,
+    "semanal_mujeres_anterior": 47.7
    },
    "01": {
     "anual": 61.1,
     "semanal": 53.3,
     "semanal_sobre_practicantes": 87.2,
+    "anual_anterior": 55.8,
+    "semanal_anterior": 51.0,
     "semanal_hombres": 56.0,
-    "semanal_mujeres": 50.7
+    "semanal_mujeres": 50.7,
+    "semanal_hombres_anterior": 54.6,
+    "semanal_mujeres_anterior": 47.6
    },
    "02": {
     "anual": 60.6,
     "semanal": 51.3,
     "semanal_sobre_practicantes": 84.7,
+    "anual_anterior": 53.0,
+    "semanal_anterior": 47.3,
     "semanal_hombres": 56.9,
-    "semanal_mujeres": 45.9
+    "semanal_mujeres": 45.9,
+    "semanal_hombres_anterior": 53.7,
+    "semanal_mujeres_anterior": 41.2
    },
    "03": {
     "anual": 57.1,
     "semanal": 49.2,
     "semanal_sobre_practicantes": 86.2,
+    "anual_anterior": 53.3,
+    "semanal_anterior": 47.7,
     "semanal_hombres": 55.7,
-    "semanal_mujeres": 43.4
+    "semanal_mujeres": 43.4,
+    "semanal_hombres_anterior": 52.9,
+    "semanal_mujeres_anterior": 42.9
    },
    "04": {
     "anual": 69.6,
     "semanal": 61.1,
     "semanal_sobre_practicantes": 87.8,
+    "anual_anterior": 57.8,
+    "semanal_anterior": 51.2,
     "semanal_hombres": 64.2,
-    "semanal_mujeres": 58.0
+    "semanal_mujeres": 58.0,
+    "semanal_hombres_anterior": 57.2,
+    "semanal_mujeres_anterior": 45.4
    },
    "05": {
     "anual": 59.9,
     "semanal": 49.5,
     "semanal_sobre_practicantes": 82.7,
+    "anual_anterior": 57.2,
+    "semanal_anterior": 52.1,
     "semanal_hombres": 53.0,
-    "semanal_mujeres": 46.2
+    "semanal_mujeres": 46.2,
+    "semanal_hombres_anterior": 56.6,
+    "semanal_mujeres_anterior": 47.7
    },
    "06": {
     "anual": 56.5,
     "semanal": 49.2,
     "semanal_sobre_practicantes": 87.2,
+    "anual_anterior": 54.6,
+    "semanal_anterior": 50.9,
     "semanal_hombres": 52.5,
-    "semanal_mujeres": 46.2
+    "semanal_mujeres": 46.2,
+    "semanal_hombres_anterior": 56.1,
+    "semanal_mujeres_anterior": 46.1
    },
    "07": {
     "anual": 62.3,
     "semanal": 52.7,
     "semanal_sobre_practicantes": 84.7,
+    "anual_anterior": 57.0,
+    "semanal_anterior": 51.9,
     "semanal_hombres": 52.6,
-    "semanal_mujeres": 52.9
+    "semanal_mujeres": 52.9,
+    "semanal_hombres_anterior": 52.8,
+    "semanal_mujeres_anterior": 51.0
    },
    "08": {
     "anual": 58.5,
     "semanal": 53.2,
     "semanal_sobre_practicantes": 91.0,
+    "anual_anterior": 56.1,
+    "semanal_anterior": 50.4,
     "semanal_hombres": 54.2,
-    "semanal_mujeres": 52.2
+    "semanal_mujeres": 52.2,
+    "semanal_hombres_anterior": 56.3,
+    "semanal_mujeres_anterior": 44.6
    },
    "09": {
     "anual": 65.5,
     "semanal": 57.0,
     "semanal_sobre_practicantes": 87.0,
+    "anual_anterior": 58.3,
+    "semanal_anterior": 54.1,
     "semanal_hombres": 59.5,
-    "semanal_mujeres": 54.6
+    "semanal_mujeres": 54.6,
+    "semanal_hombres_anterior": 62.0,
+    "semanal_mujeres_anterior": 46.7
    },
    "10": {
     "anual": 62.0,
     "semanal": 54.2,
     "semanal_sobre_practicantes": 87.4,
+    "anual_anterior": 56.8,
+    "semanal_anterior": 51.1,
     "semanal_hombres": 53.4,
-    "semanal_mujeres": 55.0
+    "semanal_mujeres": 55.0,
+    "semanal_hombres_anterior": 51.8,
+    "semanal_mujeres_anterior": 50.5
    },
    "11": {
     "anual": 60.4,
     "semanal": 52.2,
     "semanal_sobre_practicantes": 86.5,
+    "anual_anterior": 52.3,
+    "semanal_anterior": 48.3,
     "semanal_hombres": 51.9,
-    "semanal_mujeres": 52.6
+    "semanal_mujeres": 52.6,
+    "semanal_hombres_anterior": 51.6,
+    "semanal_mujeres_anterior": 45.1
    },
    "12": {
     "anual": 53.1,
     "semanal": 42.2,
     "semanal_sobre_practicantes": 79.4,
+    "anual_anterior": 50.2,
+    "semanal_anterior": 46.1,
     "semanal_hombres": 46.8,
-    "semanal_mujeres": 38.0
+    "semanal_mujeres": 38.0,
+    "semanal_hombres_anterior": 54.3,
+    "semanal_mujeres_anterior": 38.6
    },
    "13": {
     "anual": 67.7,
     "semanal": 56.8,
     "semanal_sobre_practicantes": 83.9,
+    "anual_anterior": 62.0,
+    "semanal_anterior": 56.8,
     "semanal_hombres": 59.0,
-    "semanal_mujeres": 54.9
+    "semanal_mujeres": 54.9,
+    "semanal_hombres_anterior": 64.1,
+    "semanal_mujeres_anterior": 50.2
    },
    "14": {
     "anual": 63.6,
     "semanal": 53.3,
     "semanal_sobre_practicantes": 83.9,
+    "anual_anterior": 59.2,
+    "semanal_anterior": 55.1,
     "semanal_hombres": 55.6,
-    "semanal_mujeres": 51.1
+    "semanal_mujeres": 51.1,
+    "semanal_hombres_anterior": 62.2,
+    "semanal_mujeres_anterior": 48.1
    },
    "15": {
     "anual": 69.8,
     "semanal": 60.1,
     "semanal_sobre_practicantes": 86.1,
+    "anual_anterior": 61.2,
+    "semanal_anterior": 56.0,
     "semanal_hombres": 65.6,
-    "semanal_mujeres": 54.7
+    "semanal_mujeres": 54.7,
+    "semanal_hombres_anterior": 58.9,
+    "semanal_mujeres_anterior": 53.2
    },
    "16": {
     "anual": 65.6,
     "semanal": 57.5,
     "semanal_sobre_practicantes": 87.6,
+    "anual_anterior": 62.5,
+    "semanal_anterior": 58.9,
     "semanal_hombres": 61.4,
-    "semanal_mujeres": 53.8
+    "semanal_mujeres": 53.8,
+    "semanal_hombres_anterior": 62.7,
+    "semanal_mujeres_anterior": 55.4
    },
    "17": {
     "anual": 58.0,
     "semanal": 52.9,
     "semanal_sobre_practicantes": 91.3,
+    "anual_anterior": 57.0,
+    "semanal_anterior": 51.8,
     "semanal_hombres": 60.0,
-    "semanal_mujeres": 46.1
+    "semanal_mujeres": 46.1,
+    "semanal_hombres_anterior": 50.5,
+    "semanal_mujeres_anterior": 53.0
    },
    "18-19": {
     "anual": 56.4,
     "semanal": 47.6,
     "semanal_sobre_practicantes": 84.5,
+    "anual_anterior": 52.0,
+    "semanal_anterior": 48.0,
     "semanal_hombres": 56.0,
-    "semanal_mujeres": 39.4
+    "semanal_mujeres": 39.4,
+    "semanal_hombres_anterior": 58.7,
+    "semanal_mujeres_anterior": 37.5
    }
   }
  },
