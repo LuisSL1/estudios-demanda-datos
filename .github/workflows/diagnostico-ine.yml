@@ -16,19 +16,22 @@ jobs:
       - working-directory: procesar
         run: |
           python - <<'PY'
-          import red, io
+          import red, re, collections
           H = {"User-Agent": "estudios-demanda"}
-          for ano in [2026, 2025, 2024, 2023, 2022, 2021]:
-              for fich in ["2801", "2802", "2803"]:
-                  url = f"https://www.ine.es/jaxi/files/_px/es/csv_bd/t20/e245/p07/a{ano}/l0/{fich}.csv_bd"
-                  try:
-                      r = red.get(url, headers=H, timeout=120)
-                  except Exception as e:
-                      print("ERR", ano, fich, e); continue
-                  print("URL", ano, fich, r.status_code, len(r.content))
-                  if r.status_code == 200 and len(r.content) > 1000:
-                      txt = r.content.decode("utf-8", "replace")
-                      lineas = txt.splitlines()
-                      print("HEAD", ano, fich, " || ".join(lineas[:6])[:600])
-                      print("NLIN", ano, fich, len(lineas), "| valores sexo/edad:", sorted(set(l.split("\t")[0] for l in lineas[1:2000]))[:5], sorted(set(l.split("\t")[2] for l in lineas[1:5000] if l.count("\t") >= 3))[:25])
+          for fich in ["4201", "2801"]:
+              r = red.get(f"https://www.ine.es/jaxi/files/_px/es/csv_bd/t20/e245/p07/a2022/l0/{fich}.csv_bd", headers=H, timeout=180)
+              lineas = r.content.decode("utf-8-sig", "replace").splitlines()
+              print("CAB", fich, repr(lineas[0]))
+              sexos = collections.Counter(l.split("\t")[0] for l in lineas[1:])
+              print("SEXOS", fich, dict(sexos))
+              formatos = collections.Counter(re.sub(r"\d", "9", l.split("\t")[1])[:30] for l in lineas[1:])
+              print("SECC", fich, formatos.most_common(8))
+              for l in lineas[1:]:
+                  if l.startswith("Hombres") and re.search(r"\t\d{10}", l):
+                      print("EJ_H", fich, repr(l)); break
+              for l in lineas[1:]:
+                  if l.startswith("Mujeres") and "15-19" in l and re.search(r"\d{10}", l):
+                      print("EJ_M", fich, repr(l)); break
+              vacios = [l for l in lineas[1:] if l.split("\t")[-1] in ("", ".", "..", "-")]
+              print("VACIOS", fich, len(vacios), vacios[:3])
           PY
