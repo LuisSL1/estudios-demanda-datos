@@ -1,0 +1,36 @@
+name: Diagnóstico INE (tablas por sección)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diagnostico:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r procesar/requirements-censo.txt
+      - working-directory: procesar
+        run: |
+          python - <<'PY'
+          import re, red, json
+          H = {"User-Agent": "estudios-demanda"}
+          ops = red.get("https://servicios.ine.es/wstempus/js/ES/OPERACIONES_DISPONIBLES", headers=H, timeout=120).json()
+          cand = [o for o in ops if re.search(r"padr|censo|poblaci", o["Nombre"], re.I)]
+          for o in cand:
+              print("OP", o["Id"], o.get("Codigo"), "|", o["Nombre"])
+          for o in cand:
+              try:
+                  tablas = red.get(f"https://servicios.ine.es/wstempus/js/ES/TABLAS_OPERACION/{o['Id']}", headers=H, timeout=120).json()
+              except Exception as e:
+                  print("ERR", o["Id"], e); continue
+              nombres = {}
+              for t in tablas:
+                  if re.search(r"secci", t["Nombre"] + " " + str(t.get("Codigo", "")), re.I):
+                      nombres.setdefault(t["Nombre"], []).append(t["Id"])
+              for n, ids in nombres.items():
+                  print("TAB", o["Id"], "|", n, "|", len(ids), "tablas | ids", sorted(ids)[:3], "...", sorted(ids)[-2:])
+          PY
