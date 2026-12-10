@@ -97,7 +97,16 @@ def secciones_en_bbox(coleccion: str, bbox: tuple[float, float, float, float] | 
             return gpd.GeoDataFrame({"seccion": []}, geometry=[], crs="EPSG:4326")
         raise RuntimeError("El INE no devolvió secciones censales para esta zona.")
     gdf = gpd.GeoDataFrame.from_features(features, crs="EPSG:4326")
+    # La capa del INE mezcla secciones (TIPO "SECCIONADO") con polígonos de distrito completos
+    # (TIPO "DISTRITO", código de sección "000") que se solapan con ellas: solo queremos secciones.
+    if "TIPO" in gdf.columns:
+        gdf = gdf[gdf["TIPO"].astype(str).str.upper() != "DISTRITO"]
+    if gdf.empty:
+        if vacio_ok:
+            return gpd.GeoDataFrame({"seccion": []}, geometry=[], crs="EPSG:4326")
+        raise RuntimeError("El INE no devolvió secciones censales para esta zona.")
     gdf["seccion"] = _codigo_seccion(gdf)
+    gdf = gdf[~gdf["seccion"].astype(str).str.endswith("000")]
     return gdf[["seccion", "geometry"]].dropna(subset=["seccion"])
 
 
