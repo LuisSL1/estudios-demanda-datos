@@ -1,0 +1,119 @@
+name: Actualizar red peatonal de España
+
+# Se ejecuta el día 1 de cada mes. Solo regenera los datos si la última versión
+# tiene más de ~6 meses (o si se lanza a mano con "forzar"). La ejecución mensual
+# también deja constancia en el repositorio, porque GitHub desactiva las tareas
+# programadas de los repositorios públicos sin actividad durante 60 días.
+on:
+  schedule:
+    - cron: "17 3 1 * *"
+  workflow_dispatch:
+    inputs:
+      forzar:
+        description: "Regenerar ahora aunque no hayan pasado 6 meses"
+        type: boolean
+        default: true
+
+permissions:
+  contents: write
+
+concurrency:
+  group: actualizar-red
+  cancel-in-progress: false
+
+env:
+  ORIGEN_PBF: https://download.geofabrik.de/europe/spain-latest.osm.pbf
+  DIAS_ENTRE_ACTUALIZACIONES: 175
+  VERSIONES_A_CONSERVAR: 2
+
+jobs:
+  actualizar:
+    runs-on: ubuntu-latest
+    timeout-minutes: 240
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+
+      - name: ¿Toca actualizar?
+        id: decidir
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          ultima=$(gh release view --json publishedAt -q .publishedAt 2>/dev/null || true)
+          if [ "${{ github.event_name }}" = "workflow_dispatch" ] && [ "${{ inputs.forzar }}" = "true" ]; then
+            motivo="lanzada a mano"; toca=true
+          elif [ -z "$ultima" ]; then
+            motivo="no hay ninguna versión publicada"; toca=true
+          else
+            dias=$(( ( $(date +%s) - $(date -d "$ultima" +%s) ) / 86400 ))
+            if [ "$dias" -ge "$DIAS_ENTRE_ACTUALIZACIONES" ]; then toca=true; else toca=false; fi
+            motivo="la última versión tiene $dias días"
+          fi
+          echo "toca=$toca" >> "$GITHUB_OUTPUT"
+          echo "### ¿Toca actualizar? $toca ($motivo)" >> "$GITHUB_STEP_SUMMARY"
+
+      - name: Dejar constancia de la comprobación mensual
+        run: |
+          date -u +"%Y-%m-%d %H:%M UTC" > ultima_comprobacion.txt
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add ultima_comprobacion.txt
+          git commit -m "Comprobación mensual de la red peatonal" || true
+          git push || true
+
+      - name: Instalar herramientas
+        if: steps.decidir.outputs.toca == 'true'
+        run: |
+          sudo apt-get update -q
+          sudo apt-get install -y -q osmium-tool
+          python -m pip install -q -r procesar/requirements.txt
+
+      - name: Descargar OpenStreetMap de España (Geofabrik)
+        if: steps.decidir.outputs.toca == 'true'
+        run: |
+          curl -fsSL --retry 5 --retry-delay 30 -o espana.osm.pbf "$ORIGEN_PBF"
+          ls -lh espana.osm.pbf
+
+      - name: Quedarse solo con las vías (highway)
+        if: steps.decidir.outputs.toca == 'true'
+        run: |
+          osmium tags-filter espana.osm.pbf w/highway -o vias.osm.pbf --overwrite
+          rm espana.osm.pbf
+          ls -lh vias.osm.pbf
+
+      - name: Trocear la red peatonal en teselas
+        if: steps.decidir.outputs.toca == 'true'
+        run: |
+          python procesar/red_peatonal.py vias.osm.pbf salida
+          n=$(ls salida | wc -l)
+          du -sh salida
+          echo "Archivos generados: $n"
+          if [ "$n" -gt 1000 ]; then echo "::error::$n archivos superan el límite de 1.000 por versión de GitHub"; exit 1; fi
+          python -c "import json; d=json.load(open('salida/indice.json')); print(d['vias'], 'vías,', d['tramos'], 'tramos,', len(d['teselas']), 'teselas, datos OSM de', d['fecha_osm'])" | tee -a "$GITHUB_STEP_SUMMARY"
+
+      - name: Publicar nueva versión
+        if: steps.decidir.outputs.toca == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          tag="red-$(date -u +%Y-%m-%d-%H%M)"
+          # Se crea como borrador, se suben todos los archivos y solo entonces se publica como "latest":
+          # la app nunca ve una versión a medio subir.
+          gh release create "$tag" --draft --title "Red peatonal $(date -u +%Y-%m-%d)" \
+            --notes "Red peatonal de España (OpenStreetMap vía Geofabrik), troceada en teselas para la app de estudios de demanda. © colaboradores de OpenStreetMap, licencia ODbL."
+          cd salida
+          ls -1 | xargs -n 50 gh release upload "$tag" --clobber
+          cd ..
+          gh release edit "$tag" --draft=false --latest
+
+      - name: Borrar versiones antiguas
+        if: steps.decidir.outputs.toca == 'true'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          gh release list --limit 100 --json tagName,isDraft,createdAt \
+            -q 'map(select(.isDraft == false)) | sort_by(.createdAt) | reverse | .[].tagName' \
+            | tail -n +$((VERSIONES_A_CONSERVAR + 1)) \
+            | while read -r t; do gh release delete "$t" --yes --cleanup-tag; done
