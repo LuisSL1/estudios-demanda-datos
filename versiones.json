@@ -14,8 +14,9 @@
  },
  "competencia": {
   "archivo": "datos/competidores.parquet",
-  "version": "2026-12-10",
-  "fecha_osm": "2026-12-09",
-  "competidores": 17323
+  "version": "2026-12-11",
+  "fecha_osm": "2026-12-10",
+  "overture_release": "2026-11-18.0",
+  "competidores": 48526
  }
 }
