@@ -1,0 +1,56 @@
+name: Diagnóstico Overture (temporal)
+on:
+  workflow_dispatch:
+permissions:
+  contents: read
+jobs:
+  diag:
+    runs-on: ubuntu-latest
+    timeout-minutes: 90
+    steps:
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q duckdb
+      - name: Última versión
+        run: |
+          aws s3 ls --no-sign-request s3://overturemaps-us-west-2/release/ | tail -5
+          curl -s https://stac.overturemaps.org/catalog.json | head -c 1500; echo
+      - name: Consultar
+        run: |
+          REL=$(aws s3 ls --no-sign-request s3://overturemaps-us-west-2/release/ | awk '{print $2}' | tr -d / | sort | tail -1)
+          echo "Release $REL"
+          python - "$REL" <<'PY'
+          import sys, time, duckdb
+          rel = sys.argv[1]
+          con = duckdb.connect()
+          con.sql("INSTALL httpfs; LOAD httpfs; SET s3_region='us-west-2'; SET s3_access_key_id=''; SET s3_secret_access_key='';")
+          t = time.time()
+          con.sql(f"""CREATE TABLE es AS SELECT id, names.primary AS nombre, basic_category, taxonomy, confidence, operating_status,
+                     websites, phones, addresses, brand, sources, ST_X(geometry) AS lon, ST_Y(geometry) AS lat
+              FROM read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)
+              WHERE ((bbox.xmin BETWEEN -9.6 AND 4.5 AND bbox.ymin BETWEEN 35.1 AND 44.0)
+                  OR (bbox.xmin BETWEEN -18.3 AND -13.2 AND bbox.ymin BETWEEN 27.5 AND 29.6))""") if False else None
+          con.sql("INSTALL spatial; LOAD spatial;")
+          con.sql(f"""CREATE TABLE es AS SELECT id, names.primary AS nombre, basic_category, taxonomy, confidence, operating_status,
+                     websites, phones, addresses, brand, sources, ST_X(geometry) AS lon, ST_Y(geometry) AS lat
+              FROM read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)
+              WHERE ((bbox.xmin BETWEEN -9.6 AND 4.5 AND bbox.ymin BETWEEN 35.1 AND 44.0)
+                  OR (bbox.xmin BETWEEN -18.3 AND -13.2 AND bbox.ymin BETWEEN 27.5 AND 29.6))""")
+          print("descargado en", round(time.time()-t), "s; filas", con.sql("select count(*) from es").fetchone())
+          print(con.sql("DESCRIBE es"))
+          print(con.sql("select addresses[1].country c, count(*) n from es group by 1 order by 2 desc limit 10"))
+          pat = "sport|fitness|gym|swim|pool|yoga|pilates|padel|paddle|tennis|martial|climb|dance|crossfit|boxing|squash|golf|stadium|athlet|recreation|leisure|spa|sauna|club"
+          con.sql(f"""CREATE TABLE dep AS SELECT * FROM es WHERE addresses[1].country='ES' AND
+                     regexp_matches(lower(coalesce(basic_category,'') || ' ' || coalesce(taxonomy.primary,'') || ' ' || array_to_string(coalesce(taxonomy.hierarchy, []), ' ')), '{pat}')""")
+          import pandas as pd; pd.set_option("display.width", 250); pd.set_option("display.max_rows", 400); pd.set_option("display.max_colwidth", 120)
+          print(con.sql("select taxonomy.primary p, basic_category b, array_to_string(taxonomy.hierarchy,' > ') h, count(*) n, round(avg(confidence),2) conf from dep group by all order by n desc limit 150").df().to_string())
+          print(con.sql("select operating_status, count(*) from dep group by 1").df())
+          print(con.sql("select sources[1].dataset d, count(*) from dep group by 1 order by 2 desc").df())
+          print(con.sql("select brand.names.primary b, count(*) n from dep where brand is not null group by 1 order by 2 desc limit 40").df().to_string())
+          # Muestra cerca de Bravo Murillo 107
+          print(con.sql("""select nombre, taxonomy.primary p, basic_category b, round(confidence,2) c, operating_status s, websites[1] w,
+                     addresses[1].freeform a, sources[1].dataset d, round(111320*sqrt(pow((lon+3.704515)*0.7604,2)+pow(lat-40.448058,2))) dist
+                     from dep where abs(lon+3.704515)<0.02 and abs(lat-40.448058)<0.015 order by dist limit 120""").df().to_string())
+          print(con.sql("select sources from dep limit 3").df().to_string())
+          PY
