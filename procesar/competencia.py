@@ -38,7 +38,7 @@ import shapely
 from shapely import wkb
 
 TIPOS = {
-    "fitness_centre": "Gimnasio",
+    "fitness_centre": "Gimnasio",  # «Estudio» si solo ofrece actividades dirigidas (yoga, pilates, baile, artes marciales…)
     "sports_centre": "Centro deportivo",
     "swimming_pool": "Piscina",
     "sports_hall": "Pabellón",
@@ -86,6 +86,19 @@ ORDEN_SERVICIOS = [
     "Golf", "Hípica", "Skatepark", "Spa / sauna", "Cafetería / restaurante",
 ]
 RESTAURACION = {"cafe", "bar", "restaurant", "fast_food", "pub"}
+
+
+ACTIVIDADES_ESTUDIO = {"yoga", "pilates", "dance", "aerobics", "martial_arts", "karate", "judo", "taekwondo", "aikido",
+                       "boxing", "kickboxing", "spinning", "cycling_indoor", "gymnastics"}
+
+
+def tipo_de(tags) -> str:
+    leisure = tags.get("leisure")
+    if leisure == "fitness_centre":
+        sports = {s.strip() for s in (tags.get("sport") or "").split(";") if s.strip()}
+        if sports and sports <= ACTIVIDADES_ESTUDIO:
+            return "Estudio"
+    return TIPOS[leisure]
 
 
 def servicios_de_deporte(valor: str | None) -> set[str]:
@@ -194,7 +207,7 @@ class Recolector(osmium.SimpleHandler):
                 "osm_id": osm_id,
                 "nombre": t.get("name") or "",
                 "leisure": t["leisure"],
-                "tipo": TIPOS[t["leisure"]],
+                "tipo": tipo_de(t),
                 "calle": calle,
                 "numero": t.get("addr:housenumber") or "",
                 "cp": t.get("addr:postcode") or "",
@@ -335,16 +348,33 @@ def procesar(entrada: str | Path) -> tuple[gpd.GeoDataFrame, dict]:
     return salida, info
 
 
-def main(entrada: str, carpeta: str):
+def main(entrada: str, carpeta: str, overture_parquet: str | None = None, overture_release: str = ""):
     out = Path(carpeta)
     out.mkdir(parents=True, exist_ok=True)
     gdf, info = procesar(entrada)
+    info["osm"] = info["competidores"]
+    if overture_parquet:
+        import overture
+        ov = overture.preparar(pd.read_parquet(overture_parquet))
+        gdf, resumen = overture.cruzar(gdf, ov)
+        info.update(resumen, overture_release=overture_release, competidores=int(len(gdf)),
+                    por_tipo={k: int(v) for k, v in gdf["tipo"].value_counts().items()},
+                    con_direccion=int((gdf["calle"] != "").sum()), con_web=int((gdf["web"] != "").sum()),
+                    con_servicios=int((gdf["servicios"] != "").sum()))
+    else:
+        gdf["id"] = gdf["osm_id"]
+        gdf["fuente"] = "OpenStreetMap"
     gdf.to_parquet(out / "competidores.parquet", index=False, compression="zstd")
     (out / "competidores.json").write_text(json.dumps(info, ensure_ascii=False, indent=1))
     print(json.dumps(info, ensure_ascii=False))
 
 
 if __name__ == "__main__":
-    if len(sys.argv) != 3:
-        raise SystemExit(__doc__)
-    main(sys.argv[1], sys.argv[2])
+    import argparse
+    ap = argparse.ArgumentParser(description=__doc__, formatter_class=argparse.RawDescriptionHelpFormatter)
+    ap.add_argument("entrada")
+    ap.add_argument("carpeta")
+    ap.add_argument("--overture", help="parquet de lugares de Overture (procesar/overture.py descargar)")
+    ap.add_argument("--overture-release", default="")
+    a = ap.parse_args()
+    main(a.entrada, a.carpeta, a.overture, a.overture_release)
