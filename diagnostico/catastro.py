@@ -15,6 +15,7 @@ El Catastro no cubre País Vasco ni Navarra (tienen catastro foral).
 from __future__ import annotations
 
 import re
+import threading
 import time
 import unicodedata
 import xml.etree.ElementTree as ET
@@ -25,10 +26,15 @@ BASE = "https://ovc.catastro.meh.es/ovcservweb/OVCSWLocalizacionRC"
 HEADERS = {"User-Agent": "estudios-demanda-centros-deportivos/0.1"}
 
 PLANTAS_BAJAS = re.compile(r"^(-\d+|00|0|EN|OD|UE|BJ|SM|SS|PB|LO|BA)$")
-NO_LOCAL = ("residencial", "almac", "estacionamiento", "suelo sin")
+NO_LOCAL = ("residencial", "almac", "estacionamiento", "suelo", "urbaniz")
+USOS_LOCAL = ("deport", "comercial", "ocio", "industrial", "espect")  # usos típicos del local de un gimnasio
 PRIORIDAD_USO = ["deport", "ocio", "comercial", "industrial", "espect", "oficina"]
 MAX_INMUEBLES_PARCELA = 150   # más: gran complejo (centro comercial, manzana entera): no se estima
-MAX_CONSULTAS = 30            # detalles de inmuebles por competidor
+MAX_CONSULTAS = 12            # detalles de inmuebles por competidor (el Catastro es lento y limita las consultas)
+MAX_M2_RECINTO = 15000        # un «deportivo» mayor suele ser un recinto compartido (parque deportivo, ciudad deportiva)
+PAUSA_S = 0.4                 # pausa mínima entre consultas (todas las hebras juntas)
+_candado = threading.Lock()
+_ultima = [0.0]
 MAX_M2_ESTIMADO = 5000        # un local «estimado» mayor que esto es casi seguro otra cosa (oficinas, galería…)
 
 
@@ -39,13 +45,18 @@ class ErrorCatastro(RuntimeError):
 def _xml(servicio: str, params: dict, reintentos: int = 3) -> ET.Element:
     err = None
     for i in range(reintentos):
+        with _candado:  # ritmo pausado: con muchas consultas seguidas el Catastro corta o responde 403
+            espera = _ultima[0] + PAUSA_S - time.time()
+            if espera > 0:
+                time.sleep(espera)
+            _ultima[0] = time.time()
         try:
             r = requests.get(f"{BASE}/{servicio}", params=params, headers=HEADERS, timeout=30)
             r.raise_for_status()
             return ET.fromstring(re.sub(r'\sxmlns="[^"]+"', "", r.text).encode("utf-8"))
         except Exception as e:  # noqa: BLE001
             err = e
-            time.sleep(2 * (i + 1))
+            time.sleep((15 if "403" in str(e) else 3) * (i + 1))
     raise ErrorCatastro(f"Catastro no responde: {err}")
 
 
@@ -126,7 +137,7 @@ def detalle(rc20: str) -> dict:
 
 def _es_local(u: dict) -> bool:
     uso = (u.get("uso") or "").lower()
-    return bool(uso) and not any(p in uso for p in NO_LOCAL)
+    return bool(uso) and not any(p in uso for p in NO_LOCAL) and (u.get("m2") or 0) > 0
 
 
 def _prioridad(u: dict) -> int:
@@ -143,11 +154,16 @@ def elegir(units: list[dict], total: int | None = None) -> dict:
     deportivos = [u for u in locales if "deport" in u["uso"].lower()]
     if deportivos:
         u = max(deportivos, key=lambda u: u["m2"])
+        if u["m2"] > MAX_M2_RECINTO:
+            return {**base, "m2": None, "fiabilidad": "Sin dato", "uso": u["uso"], "rc": u["rc"],
+                    "motivo": f"Recinto deportivo de {u['m2']:,.0f} m² (probablemente compartido con otras instalaciones)".replace(",", ".")}
         return {**base, **_res(u, "Fiable", "Uso deportivo en el Catastro")}
-    if (total or len(units)) == 1 and locales:
-        return {**base, **_res(locales[0], "Fiable", "Edificio con un único inmueble")}
     if len(locales) == 1:
-        return {**base, **_res(locales[0], "Fiable", "Único local no residencial del edificio")}
+        u = locales[0]
+        tipico = any(p in u["uso"].lower() for p in USOS_LOCAL)
+        motivo = "Edificio con un único inmueble" if (total or len(units)) == 1 else "Único local no residencial del edificio"
+        return {**base, **_res(u, "Fiable" if tipico else "Estimado",
+                                motivo if tipico else f"{motivo}, pero de uso {u['uso'].lower()}")}
     if locales:
         bajos = [u for u in locales if PLANTAS_BAJAS.match(u.get("planta") or "")] or locales
         u = max(bajos, key=lambda u: (u["m2"], -_prioridad(u)))
@@ -181,11 +197,20 @@ def estimar(lon: float, lat: float, direccion: str = "") -> dict:
         return {"m2": None, "fiabilidad": "Sin dato", "parcela": ldt,
                 "motivo": f"Parcela con {len(units)} inmuebles (gran complejo): no se puede identificar el local"}
     pendientes = [u for u in units if "uso" not in u]
-    orden = sorted(pendientes, key=lambda u: (not PLANTAS_BAJAS.match(u["planta"] or ""), u["planta"] != "01", u["planta"]))
+    def rango(u):
+        pt = u["planta"] or ""
+        if pt in ("00", "0", "BJ", "PB", "LO", "EN", "BA", "OD", "UE"):
+            return 0
+        if pt.startswith("-") or pt in ("SM", "SS"):
+            return 1
+        return 2 if pt == "01" else 3
+    orden = sorted(pendientes, key=rango)
     for u in orden[:MAX_CONSULTAS]:
         try:
             u.update(detalle(u["rc"]))
         except ErrorCatastro:
-            pass
+            continue
+        if "deport" in (u.get("uso") or "").lower():
+            break
     consultados = [u for u in units if u.get("uso")]
     return {**elegir(consultados, total=len(units)), "parcela": ldt}

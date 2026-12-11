@@ -11,10 +11,13 @@ import catastro  # noqa: E402
 
 LON, LAT = -3.704515, 40.448058
 comp = gpd.read_parquet("datos/competidores.parquet")
+import re as _re
+CAD = "viva ?gym|basic ?fit|synergym|planet fitness|fitness park|anytime|alta ?fit|dream ?fit|metropolitan|david lloyd|viding|go ?fit|forus|supera"
+comp.loc[comp["nombre"].str.lower().str.contains(CAD, regex=True), "tipo"] = "Cadena"
 c = gpd.GeoSeries.from_xy([LON], [LAT], crs=4326).to_crs(3035).iloc[0]
 m = comp.to_crs(3035)
 m["dist"] = m.distance(c).round(0)
-sel = m[(m["dist"] < 1000) & m["tipo"].isin(["Gimnasio", "Centro deportivo"])].sort_values("dist").head(40)
+sel = m[(m["dist"] < 1000) & m["tipo"].isin(["Gimnasio", "Centro deportivo", "Cadena"])].sort_values("dist").head(40)
 
 
 def una(idx):
@@ -28,7 +31,7 @@ def una(idx):
 
 
 t0 = time.time()
-with ThreadPoolExecutor(max_workers=6) as ex:
+with ThreadPoolExecutor(max_workers=2) as ex:
     filas = list(ex.map(una, sel.index))
 df = pd.DataFrame(filas)
 df.to_csv("prueba_catastro.csv", index=False)
