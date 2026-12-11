@@ -1,0 +1,105 @@
+name: m² de los competidores (Catastro)
+
+# Consulta en el Catastro los m² del local de cada cadena, gimnasio y centro deportivo de España.
+# Es lento (a ritmo pausado para no saturar el Catastro), así que va por tandas de unas horas y solo
+# consulta los que aún no tienen resultado. Si al terminar quedan pendientes, se vuelve a lanzar sola.
+# Se pone en marcha tras cada actualización semestral de la competencia (para los competidores nuevos)
+# o a mano.
+on:
+  workflow_run:
+    workflows: ["Actualizar competencia (OpenStreetMap + Overture)"]
+    types: [completed]
+  workflow_dispatch:
+    inputs:
+      tandas:
+        description: "Tandas en paralelo"
+        default: "4"
+      horas:
+        description: "Horas máximas por tanda"
+        default: "5"
+
+permissions:
+  contents: write
+  actions: write
+
+concurrency:
+  group: actualizar-catastro
+  cancel-in-progress: false
+
+env:
+  TANDAS: ${{ inputs.tandas || '4' }}
+  HORAS: ${{ inputs.horas || '5' }}
+
+jobs:
+  preparar:
+    if: github.event_name == 'workflow_dispatch' || github.event.workflow_run.conclusion == 'success'
+    runs-on: ubuntu-latest
+    outputs:
+      indices: ${{ steps.p.outputs.indices }}
+      pendientes: ${{ steps.p.outputs.pendientes }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r procesar/requirements-catastro.txt
+      - id: p
+        run: |
+          n=$(python procesar/catastro_m2.py pendientes)
+          echo "pendientes=$n" >> "$GITHUB_OUTPUT"
+          echo "indices=$(python -c "import json; print(json.dumps(list(range(int('$TANDAS')))))")" >> "$GITHUB_OUTPUT"
+          echo "### Competidores sin m²: $n" >> "$GITHUB_STEP_SUMMARY"
+
+  tanda:
+    needs: preparar
+    if: needs.preparar.outputs.pendientes != '0'
+    runs-on: ubuntu-latest
+    timeout-minutes: 340
+    strategy:
+      fail-fast: false
+      matrix:
+        i: ${{ fromJSON(needs.preparar.outputs.indices) }}
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r procesar/requirements-catastro.txt
+      - run: python procesar/catastro_m2.py tanda ${{ matrix.i }} "$TANDAS" $(( HORAS * 3600 )) tanda_${{ matrix.i }}.parquet
+      - uses: actions/upload-artifact@v4
+        with:
+          name: tanda-${{ matrix.i }}
+          path: tanda_${{ matrix.i }}.parquet
+          retention-days: 3
+
+  unir:
+    needs: [preparar, tanda]
+    if: always() && needs.preparar.outputs.pendientes != '0' && needs.preparar.result == 'success'
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: python -m pip install -q -r procesar/requirements-catastro.txt
+      - uses: actions/download-artifact@v4
+        with:
+          pattern: tanda-*
+          merge-multiple: true
+          path: tandas
+      - name: Unir y guardar
+        id: unir
+        run: |
+          git pull -q --rebase || true
+          python procesar/catastro_m2.py unir tandas/*.parquet | tee -a "$GITHUB_STEP_SUMMARY"
+          echo "pendientes=$(python -c "import json; print(json.load(open('datos/catastro_m2.json'))['pendientes'])")" >> "$GITHUB_OUTPUT"
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+          git add datos/catastro_m2.parquet datos/catastro_m2.json
+          git commit -qm "Catastro: m² de competidores ($(date -u +%Y-%m-%d))" || exit 0
+          for i in 1 2 3; do git pull --rebase -q && git push && break; sleep 10; done
+      - name: Si quedan pendientes, otra tanda
+        if: steps.unir.outputs.pendientes != '0'
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh workflow run actualizar-catastro.yml -f tandas="$TANDAS" -f horas="$HORAS"

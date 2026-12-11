@@ -1,0 +1,4 @@
+requests>=2.32
+pandas>=2.2
+geopandas>=1.0
+pyarrow>=15
