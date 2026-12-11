@@ -74,7 +74,7 @@ jobs:
 
   unir:
     needs: [preparar, tanda]
-    if: always() && needs.preparar.outputs.pendientes != '0' && needs.preparar.result == 'success'
+    if: ${{ !cancelled() && needs.preparar.outputs.pendientes != '0' && needs.preparar.result == 'success' }}
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4
