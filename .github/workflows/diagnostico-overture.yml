@@ -2,7 +2,7 @@ name: Diagnóstico Overture (temporal)
 on:
   workflow_dispatch:
 permissions:
-  contents: read
+  contents: write
 jobs:
   diag:
     runs-on: ubuntu-latest
@@ -37,7 +37,7 @@ jobs:
               FROM read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)
               WHERE ((bbox.xmin BETWEEN -9.6 AND 4.5 AND bbox.ymin BETWEEN 35.1 AND 44.0)
                   OR (bbox.xmin BETWEEN -18.3 AND -13.2 AND bbox.ymin BETWEEN 27.5 AND 29.6))""")
-          print("descargado en", round(time.time()-t), "s; filas", con.sql("select count(*) from es").fetchone())
+          print("descargado en", round(time.time()-t), "s; filas", con.execute("select count(*) from es").fetchone())
           print(con.sql("DESCRIBE es"))
           print(con.sql("select addresses[1].country c, count(*) n from es group by 1 order by 2 desc limit 10"))
           pat = "sport|fitness|gym|swim|pool|yoga|pilates|padel|paddle|tennis|martial|climb|dance|crossfit|boxing|squash|golf|stadium|athlet|recreation|leisure|spa|sauna|club"
@@ -53,4 +53,14 @@ jobs:
                      addresses[1].freeform a, sources[1].dataset d, round(111320*sqrt(pow((lon+3.704515)*0.7604,2)+pow(lat-40.448058,2))) dist
                      from dep where abs(lon+3.704515)<0.02 and abs(lat-40.448058)<0.015 order by dist limit 120""").df().to_string())
           print(con.sql("select sources from dep limit 3").df().to_string())
+          con.sql("COPY (select * from dep) TO 'overture_deporte.parquet' (FORMAT parquet, COMPRESSION zstd)")
+          con.sql("COPY (select basic_category, taxonomy.primary p, array_to_string(taxonomy.hierarchy,' > ') h, count(*) n from es where addresses[1].country='ES' group by all) TO 'overture_categorias.parquet' (FORMAT parquet)")
           PY
+          ls -lh *.parquet
+      - name: Pasar el resultado por una rama
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: |
+          git init -q r && cd r && git checkout -q -b diagnostico && mv ../*.parquet . && git add . \
+            && git -c user.name=bot -c user.email=bot@x commit -qm diag \
+            && git push -q -f "https://x-access-token:${GH_TOKEN}@github.com/${{ github.repository }}" diagnostico
