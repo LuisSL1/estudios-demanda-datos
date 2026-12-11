@@ -96,6 +96,11 @@ def unir(tandas: list[str]):
     if RESULTADO.exists():
         partes.insert(0, pd.read_parquet(RESULTADO))
     total = pd.concat(partes, ignore_index=True).drop_duplicates("id", keep="last")
+    # Reglas actuales también para lo ya guardado (p. ej. edificios enteros enormes → sin dato)
+    revisados = [catastro.revisar({k: (None if (isinstance(v, float) and v != v) else v) for k, v in f.items()})
+                 for f in total.to_dict("records")]
+    total = pd.DataFrame(revisados, columns=COLUMNAS)
+    total["m2"] = pd.to_numeric(total["m2"], errors="coerce")
     RESULTADO.parent.mkdir(exist_ok=True)
     total.to_parquet(RESULTADO, index=False, compression="zstd")
     quedan = len(pendientes())

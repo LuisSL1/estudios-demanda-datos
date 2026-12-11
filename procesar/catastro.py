@@ -33,6 +33,8 @@ MAX_INMUEBLES_PARCELA = 150   # más: gran complejo (centro comercial, manzana e
 MAX_CONSULTAS = 12            # detalles de inmuebles por competidor (el Catastro es lento y limita las consultas)
 MAX_M2_RECINTO = 30000        # un «deportivo» mayor suele ser un recinto compartido (parque deportivo, ciudad deportiva)
 PAUSA_S = 0.4                 # pausa mínima entre consultas (todas las hebras juntas)
+ENFRIAMIENTO_S = 60           # pausa general cuando el Catastro corta o responde 403
+MAX_M2_EDIFICIO = 3000        # un edificio entero no deportivo mayor: centro comercial, hotel u oficinas
 _candado = threading.Lock()
 _ultima = [0.0]
 MAX_M2_ESTIMADO = 5000        # un local «estimado» mayor que esto es casi seguro otra cosa (oficinas, galería…)
@@ -56,7 +58,11 @@ def _xml(servicio: str, params: dict, reintentos: int = 3) -> ET.Element:
             return ET.fromstring(re.sub(r'\sxmlns="[^"]+"', "", r.text).encode("utf-8"))
         except Exception as e:  # noqa: BLE001
             err = e
-            time.sleep((15 if "403" in str(e) else 3) * (i + 1))
+            if "403" in str(e) or "aborted" in str(e).lower():
+                with _candado:  # el Catastro está limitando: pausa general para todas las hebras
+                    _ultima[0] = max(_ultima[0], time.time() + ENFRIAMIENTO_S * (i + 1))
+            else:
+                time.sleep(3 * (i + 1))
     raise ErrorCatastro(f"Catastro no responde: {err}")
 
 
@@ -160,10 +166,16 @@ def elegir(units: list[dict], total: int | None = None) -> dict:
         return {**base, **_res(u, "Fiable", "Uso deportivo en el Catastro")}
     if len(locales) == 1:
         u = locales[0]
-        tipico = any(p in u["uso"].lower() for p in USOS_LOCAL)
+        if u["m2"] > MAX_M2_ESTIMADO:
+            return {**base, "m2": None, "fiabilidad": "Sin dato", "uso": u["uso"], "rc": u["rc"],
+                    "motivo": (f"Edificio de {u['m2']:,.0f} m² de uso {u['uso'].lower()} (centro comercial, hotel u oficinas): "
+                               "el gimnasio es solo una parte").replace(",", ".")}
+        tipico = any(p in u["uso"].lower() for p in USOS_LOCAL) and u["m2"] <= MAX_M2_EDIFICIO
         motivo = "Edificio con un único inmueble" if (total or len(units)) == 1 else "Único local no residencial del edificio"
-        return {**base, **_res(u, "Fiable" if tipico else "Estimado",
-                                motivo if tipico else f"{motivo}, pero de uso {u['uso'].lower()}")}
+        if not tipico:
+            motivo += (f", pero de uso {u['uso'].lower()}" if not any(p in u["uso"].lower() for p in USOS_LOCAL)
+                       else ": puede incluir otras actividades")
+        return {**base, **_res(u, "Fiable" if tipico else "Estimado", motivo)}
     if locales:
         bajos = [u for u in locales if PLANTAS_BAJAS.match(u.get("planta") or "")] or locales
         u = max(bajos, key=lambda u: (u["m2"], -_prioridad(u)))
@@ -172,6 +184,20 @@ def elegir(units: list[dict], total: int | None = None) -> dict:
                     "motivo": "Local demasiado grande para ser solo el gimnasio (complejo de oficinas o comercial)"}
         return {**base, **_res(u, "Estimado", f"{len(locales)} locales en el edificio: se toma el mayor en planta baja o sótano")}
     return {**base, "m2": None, "fiabilidad": "Sin dato", "uso": "", "rc": "", "motivo": "En la parcela solo hay viviendas o garajes"}
+
+
+def revisar(r: dict) -> dict:
+    """Vuelve a aplicar las reglas a un resultado ya guardado (por si han cambiado los límites)."""
+    m2, uso, motivo = r.get("m2"), (r.get("uso") or ""), (r.get("motivo") or "")
+    if m2 is None or m2 != m2 or r.get("fiabilidad") != "Fiable" and r.get("fiabilidad") != "Estimado":
+        return r
+    deportivo = "deport" in uso.lower()
+    if (deportivo and m2 > MAX_M2_RECINTO) or (not deportivo and m2 > MAX_M2_ESTIMADO):
+        return {**r, "m2": None, "fiabilidad": "Sin dato",
+                "motivo": f"Edificio o recinto de {m2:,.0f} m² de uso {uso.lower()}: el gimnasio es solo una parte".replace(",", ".")}
+    if r.get("fiabilidad") == "Fiable" and not deportivo and m2 > MAX_M2_EDIFICIO:
+        return {**r, "fiabilidad": "Estimado", "motivo": motivo + ": puede incluir otras actividades"}
+    return r
 
 
 def _res(u: dict, fiabilidad: str, motivo: str) -> dict:
