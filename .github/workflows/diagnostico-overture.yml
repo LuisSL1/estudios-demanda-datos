@@ -37,9 +37,9 @@ jobs:
               FROM read_parquet('s3://overturemaps-us-west-2/release/{rel}/theme=places/type=place/*', hive_partitioning=1)
               WHERE ((bbox.xmin BETWEEN -9.6 AND 4.5 AND bbox.ymin BETWEEN 35.1 AND 44.0)
                   OR (bbox.xmin BETWEEN -18.3 AND -13.2 AND bbox.ymin BETWEEN 27.5 AND 29.6))""")
-          print("descargado en", round(time.time()-t), "s; filas", con.execute("select count(*) from es").fetchone())
-          print(con.sql("DESCRIBE es"))
-          print(con.sql("select addresses[1].country c, count(*) n from es group by 1 order by 2 desc limit 10"))
+          print("descargado en", round(time.time()-t), "s; filas", con.sql("select count(*) n from es").df().n[0])
+          print(con.sql("DESCRIBE es").df().to_string())
+          print(con.sql("select addresses[1].country c, count(*) n from es group by 1 order by 2 desc limit 10").df())
           pat = "sport|fitness|gym|swim|pool|yoga|pilates|padel|paddle|tennis|martial|climb|dance|crossfit|boxing|squash|golf|stadium|athlet|recreation|leisure|spa|sauna|club"
           con.sql(f"""CREATE TABLE dep AS SELECT * FROM es WHERE addresses[1].country='ES' AND
                      regexp_matches(lower(coalesce(basic_category,'') || ' ' || coalesce(taxonomy.primary,'') || ' ' || array_to_string(coalesce(taxonomy.hierarchy, []), ' ')), '{pat}')""")
