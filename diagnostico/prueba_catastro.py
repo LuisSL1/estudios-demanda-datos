@@ -45,6 +45,22 @@ def parcelas_cerca(lon, lat):
     return sorted(salida, key=lambda x: x[1])
 
 
+def detalle(rc20):
+    """Uso, m² y construcciones de un inmueble (referencia de 20 caracteres)."""
+    r = xml(f"{BASE}/OVCCallejero.asmx/Consulta_DNPRC", {"Provincia": "", "Municipio": "", "RC": rc20})
+    b = r.find(".//bico")
+    if b is None:
+        return {}
+    bi = b.find("bi")
+    partes = [f"{txt(c, 'lcd')} {txt(c, 'dfcons/stl')} m² pl.{txt(c, 'dt/lourb/loint/pt')}" for c in b.iter("cons")]
+    return {"uso": txt(bi, "debi/luso"), "m2": float(txt(bi, "debi/sfc") or 0), "anyo": txt(bi, "debi/ant"),
+            "construcciones": "; ".join(partes)}
+
+
+BAJAS = re.compile(r"^(-\d+|00|EN|OD|UE|BJ|SM|SS|PB|LO)$")
+MAX_CONSULTAS = 45
+
+
 def inmuebles(rc14):
     r = xml(f"{BASE}/OVCCallejero.asmx/Consulta_DNPRC", {"Provincia": "", "Municipio": "", "RC": rc14})
     salida = []
@@ -63,10 +79,19 @@ def inmuebles(rc14):
         err = txt(r, "lerr/err/des")
         if err:
             raise RuntimeError(err)
-    return salida
+    # La lista de la parcela no trae uso ni m²: se consulta cada inmueble, primero los de planta baja y sótanos
+    sin_dato = [u for u in salida if not u["uso"]]
+    orden = sorted(sin_dato, key=lambda u: (not BAJAS.match(u["planta"] or ""), u["planta"]))
+    for u in orden[:MAX_CONSULTAS]:
+        try:
+            u.update(detalle(u["rc"]))
+        except Exception as e:  # noqa: BLE001
+            u["uso"] = f"error {e}"
+        time.sleep(0.3)
+    return [u for u in salida if u["uso"]] + [{**u, "uso": "(no consultado)"} for u in orden[MAX_CONSULTAS:]]
 
 
-NO_LOCAL = ("residencial", "almac", "estacionamiento", "suelo sin")
+NO_LOCAL = ("residencial", "almac", "estacionamiento", "suelo sin", "no consultado", "error")
 
 
 def clasificar(units):
@@ -109,7 +134,8 @@ for _, f in sel.iterrows():
             "Inmuebles": len(units), "No residenciales": len(nores), "Caso": caso,
             "Uso elegido": elegido["uso"] if elegido else "", "m² elegido": elegido["m2"] if elegido else None,
             "Planta": elegido["planta"] if elegido else "", "Año": elegido["anyo"] if elegido else "",
-            "Candidatos": "; ".join(f"{u['uso']} {u['m2']:.0f} m² pl.{u['planta']}" for u in nores[:8]),
+            "Candidatos": "; ".join(f"{u['uso']} {u['m2']:.0f} m² pl.{u['planta']}" for u in nores[:10]),
+            "Usos": "; ".join(f"{k} {v}" for k, v in pd.Series([u["uso"] for u in units]).value_counts().items()),
             "Construcciones": elegido.get("construcciones", "") if elegido else "",
         })
     except Exception as e:  # noqa: BLE001
