@@ -40,7 +40,8 @@ TIPO_CATEGORIA = {
     "swimming_pool": "Piscina",
 }
 # Nombres que no son instalaciones deportivas (empresas de obras, clínicas, tiendas…)
-NO_INSTALACION = re.compile(r"construcci|reforma|mantenimiento|fisioterap|cl[ií]nica|tienda|store|shop|distribu|personal trainer|entrenador personal",
+NO_INSTALACION = re.compile(r"construcci|reforma|mantenimiento|fisioterap|cl[ií]nica|tienda|store|shop|distribu|personal trainer|entrenador personal|"
+                            r"^druni\b|perfumer|sociosanitari|autoescuela",
                             re.IGNORECASE)
 GENERICAS = {"sport_or_fitness_facility", "sport_or_recreation_club"}  # categorías vagas: se exige más confianza
 CONFIANZA_MIN = 0.5
