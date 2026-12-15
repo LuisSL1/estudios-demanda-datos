@@ -1,0 +1,32 @@
+{
+ "gofit": {
+  "candidatos": "Deportivo 10.740 m² pl. OD",
+  "m2": 10740,
+  "fiabilidad": "Fiable",
+  "uso": "Deportivo",
+  "rc": "9871501VK3797B0001AL",
+  "motivo": "Uso deportivo en el Catastro",
+  "construcciones": "Deportivo 53 m² (pl. -1); Deportivo 2.026 m² (pl. 00); Deportivo 1.314 m² (pl. 00); Deportivo 941 m² (pl. 00); Deportivo 359 m² (pl. 00); Deportivo 1.663 m² (pl. 01); Deportivo 1.717 m² (pl. 02); Deportivo 633 m² (pl. 03); Deportivo 439 m² (pl. OM); Deportivo 690 m² (pl. OM); Deportivo 383 m² (pl. OM); Deportivo 522 m² (pl. OM); Elementos comunes 11.441 m² (pl. )",
+  "parcela": "AV FILIPINAS 7 MADRID (MADRID)"
+ },
+ "parquemovil": {
+  "candidatos": "Comercial 220 m² pl. 00; Comercial 96 m² pl. 00",
+  "m2": 220,
+  "fiabilidad": "Estimado",
+  "uso": "Comercial",
+  "rc": "0167605VK4706G0001IM",
+  "motivo": "2 locales en el edificio: se toma el mayor en planta baja o sótano",
+  "construcciones": "Comercio 220 m² (pl. 00)",
+  "parcela": "CL CEA BERMUDEZ 3 MADRID (MADRID)"
+ },
+ "francos": {
+  "candidatos": "Deportivo 2.537 m² pl. —",
+  "m2": 2537,
+  "fiabilidad": "Fiable",
+  "uso": "Deportivo",
+  "rc": "9685301VK3798F0001TE",
+  "motivo": "Uso deportivo en el Catastro",
+  "construcciones": "Ocio hostel. 242 m² (pl. 00); Deportivo 632 m² (pl. 00); Deportivo 321 m² (pl. 00); Deportivo 1.058 m² (pl. 00); Almacen 75 m² (pl. 00); Deportivo 154 m² (pl. 00); Almacen 55 m² (pl. -1)",
+  "parcela": "CL NUMANCIA 11 MADRID (MADRID)"
+ }
+}
