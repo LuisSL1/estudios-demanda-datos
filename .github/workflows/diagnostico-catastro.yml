@@ -1,0 +1,45 @@
+name: Diagnóstico Catastro (puntual)
+
+# Consulta puntual del Catastro para unos pocos competidores (desglose de construcciones).
+on:
+  workflow_dispatch:
+    inputs:
+      puntos:
+        description: 'JSON: [{"id":..,"lon":..,"lat":..,"dir":..}]'
+        required: true
+
+permissions:
+  contents: write
+
+jobs:
+  consultar:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - run: pip install requests
+      - name: Consultar
+        env:
+          PUNTOS: ${{ inputs.puntos }}
+        run: |
+          python - <<'PY'
+          import json, os, sys
+          sys.path.insert(0, "procesar")
+          import catastro
+          salida = {}
+          for p in json.loads(os.environ["PUNTOS"]):
+              try:
+                  salida[p["id"]] = catastro.estimar(p["lon"], p["lat"], p.get("dir", ""))
+              except Exception as e:
+                  salida[p["id"]] = {"error": str(e)}
+              print(p["id"], json.dumps(salida[p["id"]], ensure_ascii=False))
+          json.dump(salida, open("/tmp/catastro_diag.json", "w"), ensure_ascii=False, indent=1)
+          PY
+      - name: Guardar en la rama diagnostico
+        run: |
+          git config user.name "github-actions"; git config user.email "actions@github.com"
+          git fetch origin diagnostico && git checkout diagnostico || git checkout --orphan diagnostico
+          cp /tmp/catastro_diag.json catastro_diag.json
+          git add catastro_diag.json && git commit -m "Diagnóstico Catastro" && git push origin diagnostico
